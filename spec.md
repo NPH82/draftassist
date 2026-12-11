@@ -432,6 +432,14 @@ The starting dynasty board is seeded from a Claude-generated Top 48 dynasty rook
 - **`GET /api/leagues/:leagueId/devy-pool` additions**: `targets` (top 10 available, `targetScore = baseValue x (1 + 0.12 x positional need)`, with `targetReasons`), `myDevyNeeds` (`held`, `needs`, `targets`; default superflex targets QB 3 / RB 3 / WR 4 / TE 1), `draftStatus`, `refreshHintMs` (10000 while the league draft is `drafting`, else 45000), `leagueSheet` summary. Available sort puts master-board players first
 - **Frontend** (`DevyPool.jsx`): "Best targets for your roster" panel (top 5) with held/open counts, `Board #N (Tn)` and flag labels on rows, polling interval follows `refreshHintMs`, live-draft indicator and last-updated time
 
+### Live-Draft Taken Marks and League Chat Picks
+Devy picks are often announced in league chat before the commissioner sheet is updated (rookie picks appear in the Sleeper draft itself).
+- **Taken button**: every available devy row and every "Best targets" row has a one-tap **Taken** button. No prompt and no email; the player leaves the list at once. `POST /api/leagues/:leagueId/devy-taken` (`playerName`, `position`, `playerSleeperId`, `source` `tap`|`chat`) stores a `DevyTakenMark`; only members of the league can mark
+- **Undo**: "Marked taken in this league" lists active marks with **Undo** (`DELETE /api/leagues/:leagueId/devy-taken/:markId` sets `undoneAt`)
+- **Pool exclusion**: active marks (`undoneAt: null`) feed the owned-player guard (name + position) and the drafted-ID set, so marked players drop out of `available` and `targets` for every member of that league. `devy-pool` returns `takenMarks` (newest 50) and `counts.takenMarks`
+- **Paste chat**: the "Picks from league chat" box sends pasted chat text plus the current available list to `POST /api/leagues/:leagueId/devy-chat-match`, which runs `matchChatPicks()` (`utils/devyChatMatcher.js`) and returns, per line, the available players it names: `exact` (full name, ignoring suffixes, nicknames, case and punctuation), `close` (near spelling >= 0.88 of the full name, same surname initial) or `surname` (surname plus the same position in the line, e.g. "Hawkins RB OkSt"); weaker matches sharing a surname are flagged `ambiguous`, and a full-name hit drops weaker hits on that surname. Lines with no available player are listed separately. Nothing is hidden until the user taps **Taken** on a match (or "Mark all full-name matches taken")
+- **Planned next**: reading league chat automatically after a Sleeper login (see the plan in the devy task); until then the paste box is the chat path
+
 ### Devy Discrepancy Reporting
 - Endpoint: `POST /api/leagues/:leagueId/devy-discrepancy`
 - Captures: player identity, league context, source tab, user note, and inferred/specified miss reason

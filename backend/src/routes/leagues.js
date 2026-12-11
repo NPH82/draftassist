@@ -29,6 +29,7 @@ const ManagerProfile = require('../models/ManagerProfile');
 const DevyOwnershipSnapshot = require('../models/DevyOwnershipSnapshot');
 const DevyDraftEvent = require('../models/DevyDraftEvent');
 const DevyDiscrepancyReport = require('../models/DevyDiscrepancyReport');
+const DevyTakenMark = require('../models/DevyTakenMark');
 const { extractDevyCandidatesFromAlias } = require('../utils/devyNoteParser');
 const { normalizeComparableName, scoreComparableNameMatch } = require('../utils/devyNameMatcher');
 const { shouldExcludeAvailableByDrafted } = require('../utils/devyPoolDraftExclusion');
@@ -41,6 +42,7 @@ const {
   buildOwnedDevyIndex,
   isOwnedDevyPlayer,
 } = require('../utils/devyTargeting');
+const { matchChatPicks } = require('../utils/devyChatMatcher');
 const devyMasterBoard = require('../services/devyMasterBoard');
 
 const KTC_TO_FP = 68 / 9500;
@@ -1095,6 +1097,104 @@ router.post('/:leagueId/draft-feedback', requireAuth, async (req, res) => {
   }
 });
 
+// --- Live-draft "Taken" marks -------------------------------------------------
+// Devy picks are often announced in league chat before the commissioner sheet is
+// updated. A league member can mark a prospect taken with one tap (or confirm a
+// match found in pasted chat); the mark hides it from this league's available
+// pool right away and can be undone. No email, no learning update.
+
+async function loadLeagueForMember(leagueId, sleeperId) {
+  const league = await League.findOne({ sleeperId: leagueId }).select('sleeperId name rosters').lean();
+  if (!league) return { status: 404, error: 'League not found' };
+  const isMember = (league.rosters || []).some((roster) => roster.ownerId === sleeperId);
+  if (!isMember) return { status: 403, error: 'You do not have access to this league' };
+  return { league };
+}
+
+function serializeTakenMark(mark) {
+  return {
+    id: String(mark._id),
+    playerName: mark.playerName,
+    position: mark.position || null,
+    playerSleeperId: mark.playerSleeperId || null,
+    source: mark.source,
+    createdAt: mark.createdAt,
+  };
+}
+
+// POST /api/leagues/:leagueId/devy-taken  { playerName, position?, playerSleeperId?, source? }
+router.post('/:leagueId/devy-taken', requireAuth, async (req, res) => {
+  try {
+    const { leagueId } = req.params;
+    const { playerName, position, playerSleeperId, source } = req.body || {};
+    const name = String(playerName || '').trim().slice(0, 120);
+    if (!name) return res.status(400).json({ error: 'playerName is required' });
+
+    const access = await loadLeagueForMember(leagueId, req.user.sleeperId);
+    if (access.error) return res.status(access.status).json({ error: access.error });
+
+    const mark = await DevyTakenMark.create({
+      leagueId,
+      playerName: name,
+      position: position ? String(position).trim().slice(0, 12) : null,
+      playerSleeperId: playerSleeperId ? String(playerSleeperId).trim().slice(0, 40) : null,
+      markedBySleeperId: req.user.sleeperId,
+      source: source === 'chat' ? 'chat' : 'tap',
+    });
+    res.json({ mark: serializeTakenMark(mark) });
+  } catch (err) {
+    console.error('[Devy Taken]', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE /api/leagues/:leagueId/devy-taken/:markId  (undo)
+router.delete('/:leagueId/devy-taken/:markId', requireAuth, async (req, res) => {
+  try {
+    const { leagueId, markId } = req.params;
+    if (!/^[a-f0-9]{24}$/i.test(String(markId || ''))) return res.status(400).json({ error: 'Invalid mark id' });
+
+    const access = await loadLeagueForMember(leagueId, req.user.sleeperId);
+    if (access.error) return res.status(access.status).json({ error: access.error });
+
+    const mark = await DevyTakenMark.findOneAndUpdate(
+      { _id: markId, leagueId, undoneAt: null },
+      { undoneAt: new Date() },
+      { returnDocument: 'after' }
+    ).lean();
+    if (!mark) return res.status(404).json({ error: 'Mark not found or already undone' });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('[Devy Taken Undo]', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/leagues/:leagueId/devy-chat-match  { text, players: [{ name, position, sleeperId }] }
+// Finds which currently available players pasted league chat names. Hides nothing;
+// the user confirms each match, which then goes through POST devy-taken.
+router.post('/:leagueId/devy-chat-match', requireAuth, async (req, res) => {
+  try {
+    const { leagueId } = req.params;
+    const { text, players } = req.body || {};
+    if (!String(text || '').trim()) return res.status(400).json({ error: 'Paste some chat text first' });
+    if (!Array.isArray(players)) return res.status(400).json({ error: 'players must be a list' });
+
+    const access = await loadLeagueForMember(leagueId, req.user.sleeperId);
+    if (access.error) return res.status(access.status).json({ error: access.error });
+
+    const candidates = players.slice(0, 2000).map((p) => ({
+      name: String(p?.name || '').slice(0, 120),
+      position: p?.position ? String(p.position).slice(0, 12) : null,
+      sleeperId: p?.sleeperId ? String(p.sleeperId).slice(0, 40) : null,
+    }));
+    res.json(matchChatPicks(String(text).slice(0, 60000), candidates));
+  } catch (err) {
+    console.error('[Devy Chat Match]', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // POST /api/leagues/:leagueId/devy-discrepancy
 // Lets users report "player already drafted" misses in devy availability.
 // Stores report reason in DB, emails maintainer, and feeds report into learning.
@@ -1401,6 +1501,21 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
       }
     } catch (e) {
       console.warn('[DevyPool] Discrepancy report exclusions unavailable:', e.message);
+    }
+
+    // Live-draft "Taken" marks (one tap or confirmed from pasted league chat).
+    let takenMarks = [];
+    try {
+      takenMarks = await DevyTakenMark.find({ leagueId, undoneAt: null })
+        .sort({ createdAt: -1 })
+        .limit(500)
+        .lean();
+      for (const mark of takenMarks) {
+        const markId = String(mark?.playerSleeperId || '').trim();
+        if (markId) draftedPlayerIds.add(markId);
+      }
+    } catch (e) {
+      console.warn('[DevyPool] Taken marks unavailable:', e.message);
     }
 
     // Commissioner devy ownership sheet for this league (backend/data/devyLeagueRosters.json).
@@ -2011,6 +2126,7 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
       ...rosterList.map((row) => ({ name: row.name, position: row.position })),
       ...noteDerivedDevyEntries.map((entry) => ({ name: entry.candidateName, position: entry.positionHint })),
       ...[...draftedPlayerNames].map((name) => ({ name })),
+      ...takenMarks.map((mark) => ({ name: mark.playerName, position: mark.position })),
     ]);
     const ownedFilteredOut = [];
     const availablePool = [...availableBestByKey.values()]
@@ -2412,6 +2528,7 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
         playersListed: (leagueSheet.players || []).length,
         unmatchedCount: sheetSummary.unmatched.length,
       } : null,
+      takenMarks: takenMarks.slice(0, 50).map(serializeTakenMark),
       isDevyLeague: devyEnabled,
       isIdpLeague: idpEnabled,
       positionFilters,
@@ -2429,6 +2546,7 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
         availableRookies: availableRookies.length,
         targets: targets.length,
         ownedFilteredOut: ownedFilteredOut.length,
+        takenMarks: takenMarks.length,
       },
     });
   } catch (err) {
