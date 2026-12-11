@@ -8,7 +8,7 @@ export default function Login() {
   const [needsPassword, setNeedsPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const { login } = useApp();
+  const { login, serverWaking } = useApp();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -24,7 +24,8 @@ export default function Login() {
       navigate('/dashboard');
     } catch (err) {
       if (err.response?.data?.passwordRequired) setNeedsPassword(true);
-      setError(err.response?.data?.error || 'Login failed. Check your Sleeper username.');
+      if (err.serverAsleep) setError(err.message);
+      else setError(err.response?.data?.error || 'Login failed. Check your Sleeper username.');
     } finally {
       setLoading(false);
     }
@@ -94,6 +95,12 @@ export default function Login() {
             </div>
           )}
 
+          {loading && serverWaking !== null && (
+            <div role="status" style={{ background: 'var(--bg-secondary, #1e293b)', border: '1px solid var(--border, #334155)', borderRadius: 6, padding: '0.6rem 0.75rem', fontSize: '0.85rem' }}>
+              Waking up the server. This can take up to a minute after the app has been idle ({serverWaking}s).
+            </div>
+          )}
+
           {error && (
             <div style={{ background: '#450a0a', border: '1px solid var(--red)', borderRadius: 6, padding: '0.6rem 0.75rem', fontSize: '0.85rem', color: '#fca5a5' }}>
               {error}
@@ -101,7 +108,7 @@ export default function Login() {
           )}
 
           <button type="submit" className="btn btn-primary w-full" disabled={loading || !username.trim() || (needsPassword && !password)}>
-            {loading ? 'Connecting...' : 'Connect to Sleeper'}
+            {loading ? (serverWaking !== null ? 'Waking server...' : 'Connecting...') : 'Connect to Sleeper'}
           </button>
         </form>
 

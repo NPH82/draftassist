@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
@@ -34,6 +35,14 @@ app.use(cors({
 }));
 
 app.use(express.json({ limit: '2mb' }));
+
+// Health check through the Vercel /api proxy. The web app calls it on page load to
+// wake the Render instance and polls it while the server starts. Mounted before the
+// rate limiter so polling never uses up a visitor's request budget. No auth, no DB query.
+app.get('/api/health', (req, res) => {
+  const dbReady = mongoose.connection.readyState === 1;
+  res.status(dbReady ? 200 : 503).json({ ok: dbReady, db: dbReady, ts: new Date().toISOString() });
+});
 
 // Global rate limiter: 200 req/15min per IP
 // 'trust proxy' 1 above ensures req.ip is set correctly from X-Forwarded-For.
