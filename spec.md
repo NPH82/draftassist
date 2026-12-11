@@ -433,6 +433,8 @@ The starting dynasty board is seeded from a Claude-generated Top 48 dynasty rook
 - **`GET /api/leagues/:leagueId/devy-pool` additions**: `targets` (top 10 available, `targetScore = baseValue x (1 + 0.12 x positional need)`, with `targetReasons`), `myDevyNeeds` (`held`, `needs`, `targets`; default superflex targets QB 3 / RB 3 / WR 4 / TE 1), `draftStatus`, `refreshHintMs` (10000 while the league draft is `drafting`, else 45000), `leagueSheet` summary. Available sort puts master-board players first
 - **Frontend** (`DevyPool.jsx`): "Best targets for your roster" panel (top 5) with held/open counts, `Board #N (Tn)` and flag labels on rows, polling interval follows `refreshHintMs`, live-draft indicator and last-updated time
 
+- **Which leagues get the Devy Pool** (`utils/devyLeagueDetection.js`): a league is devy when its name or roster slots mention devy / campus / c2c, when it has a commissioner sheet in `devyLeagueRosters.json` (so "Mötley Crüe 1.13" counts without "devy" in its name), or when it was already saved as devy. A saved `devyEnabled: false` is kept only if the user turned the Devy toggle off themselves (`League.devyEnabledByUser`, set by `POST /:leagueId/preferences`); the schema default no longer hides the pool
+
 ### Live-Draft Taken Marks and League Chat Picks
 Devy picks are often announced in league chat before the commissioner sheet is updated (rookie picks appear in the Sleeper draft itself).
 - **Taken button**: every available devy row and every "Best targets" row has a one-tap **Taken** button. No prompt and no email; the player leaves the list at once. `POST /api/leagues/:leagueId/devy-taken` (`playerName`, `position`, `playerSleeperId`, `source` `tap`|`chat`) stores a `DevyTakenMark`; only members of the league can mark
