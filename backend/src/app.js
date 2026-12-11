@@ -53,6 +53,13 @@ app.use('/api/draft', draftRoutes);
 app.use('/api/tradehub', tradehubRoutes);
 app.use('/api/admin', adminRoutes);
 
+// Root: this server is the API only, so send browser visits to the web app
+app.get('/', (req, res) => {
+  const appUrl = process.env.FRONTEND_URL;
+  if (appUrl && /^https?:\/\//.test(appUrl)) return res.redirect(302, appUrl);
+  res.json({ ok: true, message: 'DraftAssist API. Open the web app instead.' });
+});
+
 // Health check
 app.get('/health', (req, res) => res.json({ ok: true, ts: new Date().toISOString() }));
 
