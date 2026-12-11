@@ -46,3 +46,8 @@ test('ignores fragments that cannot produce a valid name', () => {
   const out = extractDevyCandidatesFromAlias('QB');
   assert.deepEqual(out, [{ name: 'QB', positionHint: 'QB' }]);
 });
+
+test('takes the words before a position as the name ("Caleb Hawkins RB Oklahoma State")', () => {
+  assert.deepEqual(extractDevyCandidatesFromAlias('Caleb Hawkins RB Oklahoma State'), [{ name: 'Caleb Hawkins', positionHint: 'RB' }]);
+  assert.deepEqual(extractDevyCandidatesFromAlias('Hawkins RB OkSt'), [{ name: 'Hawkins', positionHint: 'RB' }]);
+});

@@ -229,6 +229,51 @@ function rankDevyTargets(available, needs, { limit = 10, needWeight = DEFAULT_NE
     .slice(0, limit);
 }
 
+/**
+ * Index of every devy prospect known to be owned in a league, from any source
+ * (commissioner sheet, Sleeper roster notes, draft picks, reports, snapshots).
+ * Entries are { name, position? }. Used as a last guard so an owned player can
+ * never be listed as available or recommended as a target.
+ */
+function buildOwnedDevyIndex(entries) {
+  const exact = new Set();
+  const byPosition = new Map(); // position -> [{ key, surname, single }]
+  for (const entry of (entries || [])) {
+    const rawName = typeof entry === 'string' ? entry : entry?.name;
+    const key = canonicalDevyName(rawName);
+    if (!key) continue;
+    exact.add(key);
+    const pos = String((typeof entry === 'string' ? '' : entry?.position) || '').toUpperCase().split('/')[0];
+    if (!pos) continue;
+    const tokens = key.split(' ');
+    if (!byPosition.has(pos)) byPosition.set(pos, []);
+    byPosition.get(pos).push({ key, surname: tokens[tokens.length - 1], single: tokens.length === 1 });
+  }
+  return { exact, byPosition };
+}
+
+/**
+ * True when the player matches an owned entry: same canonical name (suffixes,
+ * nicknames and punctuation ignored), a near-identical name at the same position
+ * (typos such as "Nate Shepard"), or a surname-only note at the same position
+ * ("Hawkins RB").
+ */
+function isOwnedDevyPlayer(player, ownedIndex) {
+  if (!player || !ownedIndex) return false;
+  const key = canonicalDevyName(player.name);
+  if (!key) return false;
+  if (ownedIndex.exact.has(key)) return true;
+  const pos = String(player.position || '').toUpperCase();
+  const candidates = ownedIndex.byPosition.get(pos) || [];
+  const tokens = key.split(' ');
+  const surname = tokens[tokens.length - 1];
+  for (const owned of candidates) {
+    if (owned.single && owned.surname === surname) return true;
+    if (similarity(owned.key, key) >= FUZZY_MATCH_MIN) return true;
+  }
+  return false;
+}
+
 module.exports = {
   DEFAULT_DEVY_TARGETS,
   canonicalDevyName,
@@ -242,4 +287,6 @@ module.exports = {
   computeDevyNeeds,
   devyBaseValue,
   rankDevyTargets,
+  buildOwnedDevyIndex,
+  isOwnedDevyPlayer,
 };
