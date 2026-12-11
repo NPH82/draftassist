@@ -14,6 +14,19 @@ const userSchema = new mongoose.Schema({
   sessionExpires: Date,
 
   lastLogin: { type: Date, default: Date.now },
+
+  // Optional "Connect Sleeper chat": the user's Sleeper session token, encrypted
+  // with SLEEPER_TOKEN_KEY (AES-256-GCM). Never selected by default, never logged,
+  // never sent to the browser. Used read-only to read league/draft chat.
+  sleeperChat: {
+    tokenEnc: { type: String, select: false },
+    expiresAt: Date,
+    connectedAt: Date,
+    status: { type: String, enum: ['connected', 'expired'] },
+  },
+  // Set once Sleeper chat is connected: app login then needs the Sleeper password,
+  // so nobody can open this account (and its saved Sleeper login) with just the username.
+  passwordRequired: { type: Boolean, default: false },
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);

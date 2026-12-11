@@ -156,6 +156,7 @@ Results are upserted onto all Player documents with `nflDraftYear >= 2025`. Safe
    - `ADMIN_SLEEPER_IDS` (comma-separated Sleeper `user_id` values allowed to call `/api/admin/*`)
    - `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` — required for devy discrepancy report emails (Gmail: host=`smtp.gmail.com`, port=`587`, secure=`false`, user/from=Gmail address, pass=16-char App Password)
    - `DISCREPANCY_REPORT_TO_EMAIL` — address that receives devy discrepancy report notifications
+   - `SLEEPER_TOKEN_KEY` — optional; needed only for "Connect Sleeper chat" (reading league chat during devy drafts). 64 hex characters, e.g. from `openssl rand -hex 32`. Keep it secret; changing it disconnects saved chat logins
    - Optional timeout tuning for slower hosts:
      - `DISCREPANCY_EMAIL_TIMEOUT_MS` (default `25000`)
      - `SMTP_CONNECTION_TIMEOUT_MS` (default `8000`)

@@ -42,7 +42,15 @@ const {
   buildOwnedDevyIndex,
   isOwnedDevyPlayer,
 } = require('../utils/devyTargeting');
-const { matchChatPicks } = require('../utils/devyChatMatcher');
+const { matchChatPicks, detectChatPicks } = require('../utils/devyChatMatcher');
+const {
+  parseEncryptionKey,
+  decryptSecret,
+  isExpired,
+  normalizeChatMessages,
+} = require('../utils/sleeperChatAuth');
+const sleeperPrivateApi = require('../services/sleeperPrivateApi');
+const User = require('../models/User');
 const devyMasterBoard = require('../services/devyMasterBoard');
 
 const KTC_TO_FP = 68 / 9500;
@@ -1104,7 +1112,7 @@ router.post('/:leagueId/draft-feedback', requireAuth, async (req, res) => {
 // pool right away and can be undone. No email, no learning update.
 
 async function loadLeagueForMember(leagueId, sleeperId) {
-  const league = await League.findOne({ sleeperId: leagueId }).select('sleeperId name rosters').lean();
+  const league = await League.findOne({ sleeperId: leagueId }).select('sleeperId name rosters draftId').lean();
   if (!league) return { status: 404, error: 'League not found' };
   const isMember = (league.rosters || []).some((roster) => roster.ownerId === sleeperId);
   if (!isMember) return { status: 403, error: 'You do not have access to this league' };
@@ -1192,6 +1200,75 @@ router.post('/:leagueId/devy-chat-match', requireAuth, async (req, res) => {
   } catch (err) {
     console.error('[Devy Chat Match]', err.message);
     res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/leagues/:leagueId/devy-chat-picks  { players: [{ name, position, sleeperId }] }
+// With "Connect Sleeper chat" on, reads the last 12 hours of this league's chat and
+// draft chat (read-only) and returns posts that name a currently available player.
+// Hides nothing: each match is confirmed with Taken. Chat text is not stored.
+const CHAT_LOOKBACK_MS = 12 * 60 * 60 * 1000;
+
+async function markSleeperChatExpired(userId) {
+  await User.updateOne({ _id: userId }, { $set: { 'sleeperChat.status': 'expired' } }).catch(() => {});
+}
+
+router.post('/:leagueId/devy-chat-picks', requireAuth, async (req, res) => {
+  try {
+    const { leagueId } = req.params;
+    const { players } = req.body || {};
+    if (!Array.isArray(players)) return res.status(400).json({ error: 'players must be a list' });
+
+    const access = await loadLeagueForMember(leagueId, req.user.sleeperId);
+    if (access.error) return res.status(access.status).json({ error: access.error });
+
+    const user = await User.findById(req.user._id).select('+sleeperChat.tokenEnc sleeperChat').lean();
+    const chat = user?.sleeperChat || {};
+    if (!chat.tokenEnc || chat.status !== 'connected') {
+      return res.json({ connected: false, status: chat.status || 'not_connected', picks: [] });
+    }
+    if (isExpired(chat.expiresAt)) {
+      await markSleeperChatExpired(req.user._id);
+      return res.json({ connected: false, status: 'expired', picks: [] });
+    }
+    const key = parseEncryptionKey(process.env.SLEEPER_TOKEN_KEY);
+    const token = key ? decryptSecret(chat.tokenEnc, key) : null;
+    if (!token) {
+      // The server key changed or is missing, so the saved login can't be read.
+      await markSleeperChatExpired(req.user._id);
+      return res.json({ connected: false, status: 'expired', picks: [] });
+    }
+
+    const parentIds = [leagueId, access.league.draftId].filter(Boolean);
+    const results = await Promise.allSettled(parentIds.map((id) => sleeperPrivateApi.getMessages(id, token)));
+    if (results.some((r) => r.status === 'rejected' && r.reason?.code === 'unauthorized')) {
+      await markSleeperChatExpired(req.user._id);
+      return res.json({ connected: false, status: 'expired', picks: [] });
+    }
+    const failed = results.filter((r) => r.status === 'rejected');
+    if (failed.length === results.length) {
+      return res.status(502).json({ error: 'Could not read Sleeper chat right now', connected: true, status: 'connected' });
+    }
+
+    const raw = results.filter((r) => r.status === 'fulfilled').flatMap((r) => r.value);
+    const messages = normalizeChatMessages(raw, { sinceMs: Date.now() - CHAT_LOOKBACK_MS });
+    const candidates = players.slice(0, 2000).map((p) => ({
+      name: String(p?.name || '').slice(0, 120),
+      position: p?.position ? String(p.position).slice(0, 12) : null,
+      sleeperId: p?.sleeperId ? String(p.sleeperId).slice(0, 40) : null,
+    }));
+    const picks = detectChatPicks(messages, candidates).reverse(); // newest first
+    res.json({
+      connected: true,
+      status: 'connected',
+      checkedAt: new Date().toISOString(),
+      messagesRead: messages.length,
+      partial: failed.length > 0,
+      picks,
+    });
+  } catch (err) {
+    console.error('[Devy Chat Picks]', err.message);
+    res.status(500).json({ error: 'Could not check league chat' });
   }
 });
 

@@ -37,9 +37,15 @@ export function AppProvider({ children }) {
       });
   }, []);
 
-  const login = useCallback(async (username) => {
+  const login = useCallback(async (username, password) => {
     setLoadingLeagues(true);
-    const data = await apiLogin(username);
+    let data;
+    try {
+      data = await apiLogin(username, password);
+    } catch (err) {
+      setLoadingLeagues(false);
+      throw err;
+    }
     localStorage.setItem('authToken', data.token);
     setUser(data.user);
     try {
@@ -53,6 +59,10 @@ export function AppProvider({ children }) {
       setLoadingLeagues(false);
     }
     return data;
+  }, []);
+
+  const updateSleeperChat = useCallback((sleeperChat) => {
+    setUser((current) => (current ? { ...current, sleeperChat } : current));
   }, []);
 
   const logout = useCallback(async () => {
@@ -92,7 +102,7 @@ export function AppProvider({ children }) {
   }, []);
 
   return (
-    <AppContext.Provider value={{ user, leagues, loadingUser, loadingLeagues, error, login, logout, refreshLeagues, updateLeaguePreferences }}>
+    <AppContext.Provider value={{ user, leagues, loadingUser, loadingLeagues, error, login, logout, refreshLeagues, updateLeaguePreferences, updateSleeperChat }}>
       {children}
     </AppContext.Provider>
   );

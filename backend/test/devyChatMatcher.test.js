@@ -94,3 +94,23 @@ test('very long pastes are capped', () => {
   const result = matchChatPicks(text, POOL);
   assert.equal(result.unmatchedLines.length, 200);
 });
+
+const { detectChatPicks } = require('../src/utils/devyChatMatcher');
+
+test('detectChatPicks keeps only chat posts that name an available player', () => {
+  const picks = detectChatPicks([
+    { messageId: 'm1', authorId: 'u1', authorName: 'A', createdMs: 10, text: 'Caleb Hawkins RB' },
+    { messageId: 'm2', authorId: 'u2', authorName: 'B', createdMs: 20, text: 'nice pick lol' },
+    { messageId: 'm3', createdMs: 30, text: '   ' },
+    { text: 'Taking Sheppard RB' },
+    null,
+  ], POOL);
+  assert.equal(picks.length, 2);
+  assert.equal(picks[0].messageId, 'm1');
+  assert.equal(picks[0].authorName, 'A');
+  assert.deepEqual(picks[0].matches.map((m) => `${m.name}:${m.confidence}`), ['Caleb Hawkins:exact']);
+  assert.equal(picks[1].messageId, null);
+  assert.equal(picks[1].createdMs, 0);
+  assert.equal(picks[1].matches[0].confidence, 'surname');
+  assert.deepEqual(detectChatPicks(null, POOL), []);
+});
