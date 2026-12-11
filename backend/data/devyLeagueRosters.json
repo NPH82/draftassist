@@ -1,0 +1,3646 @@
+{
+ "generatedAt": "2026-12-11",
+ "description": "Commissioner devy ownership sheets per league. Every listed player is treated as already drafted in that league. mine = owned by the app user (DadRunner).",
+ "leagues": [
+  {
+   "leagueName": "STRANGER THINGS DEVY",
+   "sheetLastModified": "2026-11-22",
+   "players": [
+    {
+     "name": "A'mir Sears",
+     "position": "WR/IDP",
+     "mine": false
+    },
+    {
+     "name": "Ahmad Hardy",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Ahmad Hudson",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Aidan Chiles",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Air Noland",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Alton McCaskill",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Amari Niblack",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Andrew Marsh",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Aneyas Williams",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Arch Manning",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Arik Gilbert",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Austin Simmons",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Avery Johnson",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Bo Jackson",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Brandon Inniss",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Branson Robinson",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Braylon Staley",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "Brendan Sorsby",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Bryant Wesco Jr.",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Bryce Underwood",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Brysen Wright",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Caden Durham",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Caleb Cunningham",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Caleb Hawkins",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Caleb Odom",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Calvin Russell III",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Cam Coleman",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Cam Seldon",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Cederian Morgan",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Charlie Becker",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Chase Campbell",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Chris Henry Jr.",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Chris Marshall",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Christopher Vizzina",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "CJ Baxter",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "CJ Carr",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "CJ Hicks",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Colin Simmons",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Conner Weigman",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Cooper Barkate",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Dakorien Moore",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Dallas Wilson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Daniel Hill",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Daniel Hishaw Jr.",
+     "position": "RB",
+     "mine": true
+    },
+    {
+     "name": "Dante Moore",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Darian Mensah",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Darius Taylor",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "David Gabriel Georges",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Davon Mitchell",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Derek Meadows",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Derrek Cooper",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Devin Brown",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Dia Bell",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Dierre Hill Jr.",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "DJ Lagway",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "DJ Vonnahme",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Donovan Green",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Drake Lindsey",
+     "position": "QB",
+     "mine": true
+    },
+    {
+     "name": "Drew Mestemaker",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Duce Robinson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Dylan Raiola",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Dylan Stewart",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Earl Little Jr.",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Easton Royal",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Eli Holstein",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Elijah Haven",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Elyiss Williams",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Enai White",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Eric Singleton Jr.",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Eugene Wilson III",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Evan Stewart",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Ezavier Crowell",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Faizon Brandon",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Gatlin Bair",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "George MacIntyre",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "George Pettaway",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Gideon Davidson",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Harlem Berry",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Hollywood Smothers",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Hykeem Williams",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Ian Premer",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Isaac Brown",
+     "position": "RB",
+     "mine": true
+    },
+    {
+     "name": "Isaiah Horton",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jackson Arnold",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Jacory Barney Jr.",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jadan Baugh",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jadyn Davis",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Jaime Ffrench",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jake Fette",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Jake Johnson",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Jaleel Skinner",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Jalen Brown",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jalen Catalon",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Jamari Johnson",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Jared Curtis",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Jaron-Keawe Sagapolutele",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Jayce Brown",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jeremiah Alexander",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Jeremiah Smith",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jermaine Bishop Jr.",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "Jerome Myles",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jerrick Gibson",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jestin Jacobs",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Jett Harrison",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Joey O'Brien",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "John Emery Jr.",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Johntay Cook II",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "JoJo Earle",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "JoJo Trader",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jonaz Walton",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jordan Marshall",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jordan Shipp",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "Jordon Davison",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Julian Lewis",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Julian Sayin",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Julius Jones Jr.",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jurrion Dickey",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Justice Haynes",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Justin Flowe",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Kaleb Brown",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "Kaleb Jackson",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Kaliq Lockett",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Kam Davis",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Keelon Russell",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Keisean Henderson",
+     "position": "QB",
+     "mine": true
+    },
+    {
+     "name": "Kemon Spell",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Kendre Harrison",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Kevin Riley",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Kewan Lacy",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "KJ Bolden",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "KJ Duff",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "KJ Edwards",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Korey Foreman",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Kyion Grayes",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Kyngstonn Villamu-Asa",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Landen Thomas",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "LaNorris Sellers",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Linkon Cure",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "LJ Johnson",
+     "position": "RB",
+     "mine": true
+    },
+    {
+     "name": "LJ Martin",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "London Humphreys",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "Lotzeir Brooks",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Luke Kromenhoek",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Makhi Hughes",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Malachi Coleman",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Malachi Nelson",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Malachi Toney",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Mario Craver",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Mark Bowman",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Mark Fletcher Jr.",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Marquise Davis",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Micah Hudson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Mike Matthews",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Monshun Sales",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Mylan Graham",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "Nate Frazier",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Nic Anderson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Nick Evers",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Nick Lennear",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Nick Marsh",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Nico Iamaleava",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Noah Fifita",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Nolan James Jr.",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Ny Carr",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Nyck Harbor",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Omarion Miller",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Ousmane Kromah",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Perry Thompson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Quincy Porter",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Quinton Joyner",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Quintrevion Wisner",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Raleek Brown",
+     "position": "RB",
+     "mine": true
+    },
+    {
+     "name": "Richard Young",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "RJ Mosley",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Roderick Robinson II",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Rueben Owens II",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Ryan Coleman-Williams",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Ryan Wingo",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Ryder Lyons",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Sage Ryan",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Sam Huard",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Sam Leavitt",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Sammy Brown",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Savion Hiter",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Shawn Murphy",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Shelton Sampson Jr.",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Stacy Gage",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Tanook Hines",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Tavien St. Clair",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Terrance Carter Jr.",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Terrell Anderson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "TJ Capers",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "TJ Moore",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Trey'Dez Green",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Trinidad Chambliss",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Tristen Keys",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Vernell Brown III",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Walker Howard",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Wayshawn Parker",
+     "position": "RB",
+     "mine": true
+    },
+    {
+     "name": "Winston Watkins Jr.",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Wyatt Simmons",
+     "position": "IDP",
+     "mine": true
+    },
+    {
+     "name": "Xavier Griffin",
+     "position": "IDP",
+     "mine": false
+    }
+   ]
+  },
+  {
+   "leagueName": "Xtreme. Devy (1.13)",
+   "sheetLastModified": "2026-08-25",
+   "players": [
+    {
+     "name": "A'mir Sears",
+     "position": "WR/IDP",
+     "mine": false
+    },
+    {
+     "name": "Ahmad Hardy",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Ahmad Hudson",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Aidan Chiles",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Andrew Marsh",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Aneyas Williams",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Anthony Rogers",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Antwan Raymond",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Arch Manning",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Austin Simmons",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Bear Alexander",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Bo Jackson",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Brandon Arrington",
+     "position": "IDP",
+     "mine": true
+    },
+    {
+     "name": "Brandon Inniss",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Brock Boyd",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Bryant Wesco Jr.",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Bryce Underwood",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Brysen Wright",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Caden Durham",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Caleb Cunningham",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Caleb Hawkins",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Cam Coleman",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Cam Seldon",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Cederian Morgan",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Charlie Becker",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Chris Henry Jr.",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Christopher Vargas",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "CJ Bailey",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "CJ Baxter",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "CJ Carr",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Colin Simmons",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Conner Weigman",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Cordale Russell",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "Dakorien Moore",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Dallas Wilson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Dante Moore",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Darian Mensah",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Darius Taylor",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Davi Belfort",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "David Gabriel Georges",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "DeAndre Moore Jr.",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Deion Smith",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Demond Williams Jr.",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Derek Meadows",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "Derrek Cooper",
+     "position": "RB",
+     "mine": true
+    },
+    {
+     "name": "Deshonne Redeaux",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Deuce Knight",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Dia Bell",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Dierre Hill Jr.",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "DJ Lagway",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "DJ Vonnahme",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Drake Lindsey",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Drew Mestemaker",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Duce Robinson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Dylan Edwards",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Dylan Raiola",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Dylan Stewart",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Easton Royal",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Elijah Haven",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Eric Singleton Jr.",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Ethan Feaster",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Eugene Wilson III",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Evan Stewart",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Ezavier Crowell",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Faizon Brandon",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Gatlin Bair",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "Gideon Davidson",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Harlem Berry",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Hollywood Smothers",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Ian Premer",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Isaac Brown",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Isaiah Sategna III",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Israel Abrams",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Jadan Baugh",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jaden Greathouse",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jaime Ffrench",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jaleel Skinner",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Jalen Berger",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jalen Lott",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jamal Rule",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jamari Johnson",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Jared Curtis",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Jaron Keawe-Sagapolutele",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Jayce Brown",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jayden \"Duke\" Scott",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jeremiah Smith",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jerome Myles",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jett Harrison",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "John Mateer",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Johntay Cook II",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "JoJo Earle",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jonathan Hatton Jr.",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jonaz Walton",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jordan Lyle",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jordan Marshall",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jordon Davison",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Julian Lewis",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Julian Sayin",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Justice Haynes",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Justin Flowe",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Kaliq Lockett",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Keelon Russell",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Keisean Henderson",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Kemon Spell",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Kendre Harrison",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Kewan Lacy",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "KJ Duff",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "KJ Edwards",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Kyion Grayes",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "LaNorris Sellers",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Legend Bey",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "LJ Johnson",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "LJ Martin",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "London Humphries",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Lotzeir Brooks",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Makhi Hughes",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Malachi Toney",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Malik Washington",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Mario Craver",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Mark Bowman",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Mark Fletcher Jr.",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Micah Hudson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Mike Matthews",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Monshun Sales",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Mylan Graham",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "Nate Frazier",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Nate Sheppard",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Nic Anderson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Nick Evers",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Nick Lennear",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Nick Marsh",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Nico Iamaleava",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Noah Fifita",
+     "position": "QB",
+     "mine": true
+    },
+    {
+     "name": "Noah Rogers",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Nolan James Jr.",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Nyck Harbor",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Omarion Miller",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Ousmane Kromah",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Preston Stone",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Quincy Porter",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Quinten Joyner",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Quinton Martin Jr.",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Quintrevion Wisner",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Raleek Brown",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "RJ Mosley",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Rueben Owens II",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Ryan Coleman-Williams",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Ryan Wingo",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Sam Huard",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Sam Leavitt",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Sammy Brown",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Savion Hiter",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Talyn Taylor",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Tank White",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "Tanook Hines",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Tavien St. Clair",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Terrance Carter Jr.",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "TJ Moore",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Trey'Dez Green",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Trinidad Chambliss",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Tristen Keys",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Tyler Buchner",
+     "position": "QB",
+     "mine": true
+    },
+    {
+     "name": "Winston Watkins Jr.",
+     "position": "WR",
+     "mine": false
+    }
+   ]
+  },
+  {
+   "leagueName": "Mötley Crüe (1.13)",
+   "sheetLastModified": "2026-08-12",
+   "players": [
+    {
+     "name": "Ahmad Hardy",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Ahmad Hudson",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Aiden Chiles",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Air Noland",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Amari Jefferson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Andrew Marsh",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Arch Manning",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Arik Gilbert",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Austin Simmons",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Avery Johnson",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Bo Jackson",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Brandon Inniss",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Branson Robinson",
+     "position": "RB",
+     "mine": true
+    },
+    {
+     "name": "Brendan Sorsby",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Bryant Wesco Jr.",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Bryce Underwood",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Brysen Wright",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Bryson Washington",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Caden Durham",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Caleb Cunningham",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Caleb Hawkins",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Caleb Odom",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Cam Coleman",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Cam Cook",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Cederian Morgan",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Charlie Becker",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Chris Henry Jr.",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Chris Marshall",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "CJ Baxter",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "CJ Carr",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "CJ Hicks",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Colin Simmons",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Conner Weigman",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Dakorien Moore",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Dallas Wilson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Dante Moore",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Darian Mensah",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Darius Taylor",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "David Gabriel Georges",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Derek Meadows",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Devin Fitzgerald",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Dia Bell",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Dierre Hill Jr.",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "DJ Lagway",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "DJ Vonnahme",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Drew Mestemaker",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Duce Robinson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Dylan Raiola",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Dylan Stewart",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Easton Royal",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Eli Sanders",
+     "position": "RB",
+     "mine": true
+    },
+    {
+     "name": "Elijah Haven",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Eric Singleton Jr.",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Eugene Wilson III",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Evan Pryor",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Evan Stewart",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Ezavier Crowell",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Faizon Brandon",
+     "position": "QB",
+     "mine": true
+    },
+    {
+     "name": "Gideon Davidson",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Harlem Berry",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Hollywood Smothers",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Ian Premer",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Isaac Brown",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Isaiah Horton",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jackson Arnold",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Jacorey Shockley",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jadan Baugh",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jalen Lott",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jamari Johnson",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "James Peoples",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jared Curtis",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Jaron-Keawe Sagapolutele",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Jayce Brown",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jayden Maiava",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Jeremiah Smith",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jermaine Bishop Jr.",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "Jerome Myles",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jett Harrison",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Joey O'Brien",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "John Mateer",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Johntay Cook II",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jonaz Walton",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jordon Davison",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Josh Hoover",
+     "position": "QB",
+     "mine": true
+    },
+    {
+     "name": "Julian Sayin",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Justice Haynes",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Justin Flowe",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Kaliq Lockett",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Keelon Russell",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Keisean Henderson",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Kemon Spell",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Kewan Lacy",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "King Miller",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "KJ Bolden",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "KJ Duff",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Korey Foreman",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "LaNorris Sellers",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Leonard Moore",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "LJ Johnson",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "LJ Martin",
+     "position": "RB",
+     "mine": true
+    },
+    {
+     "name": "Lotzeir Brooks",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Makhi Hughes",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Malachi Nelson",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Malachi Toney",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Malik Washington",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Mario Craver",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Mark Bowman",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Mark Fletcher Jr.",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Micah Hudson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Monshun Sales",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Mylan Graham",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Nate Frazier",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Nate Sheppard",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Nic Anderson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Nick Marsh",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Nico Iamaleava",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Nyck Harbor",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Omarion Miller",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Osumane Kromah",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Preston Stone",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Quincy Porter",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Quinten Joyner",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Quinton Martin Jr.",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Quintrevion Wisner",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Raleek Brown",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Rashad Amos",
+     "position": "RB",
+     "mine": true
+    },
+    {
+     "name": "Reuben Owens",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Richard Young",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Roderick Robinson II",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Ryan Coleman-Williams",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Ryan Wingo",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Sam Huard",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Sam Leavitt",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Savion Hiter",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Shawn Murphy",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Shazz Preston",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Tavien St. Clair",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Taylor Tatum",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Terrance Carter Jr.",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "TJ Moore",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Trey'Dez Green",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Tristen Keys",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Ty Snell",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Winston Watkins Jr.",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Zachary Watts",
+     "position": "RB",
+     "mine": false
+    }
+   ]
+  },
+  {
+   "leagueName": "The Last Devy",
+   "sheetLastModified": "2026-07-09",
+   "players": [
+    {
+     "name": "Aaron Anderson",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Abdul Carter",
+     "position": "IDP",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Adam Randall",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Ahmad Hardy",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Aiden Chiles",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Air Noland",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Akylin Dear",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Alton McCaskill",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Anthony Hankerson",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Anthony Hill",
+     "position": "IDP",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Antonio Williams",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Antwane “Juice” Wells Jr.",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Arch Manning",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Armoni Goodwin",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Ashton Jeanty",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Austin Simmons",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Avery Johnson",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Barion Brown",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "BARRETT CARTER",
+     "position": "IDP",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Benjamin Yurosek",
+     "position": "TE",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Bo Jackson",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Branson Robinson",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Brennan Armstrong",
+     "position": "QB",
+     "mine": true
+    },
+    {
+     "name": "Bryant Wesco",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Bryce Underwood",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Bryson Washington",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Cade Klubnik",
+     "position": "QB",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Caden Durham",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Caleb Cunningham",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Caleb Downs",
+     "position": "IDP",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Cam Coleman",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Cam Seldon",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Camar Wheaton",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Cameron Ward",
+     "position": "QB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Carnell Tate",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Carson Beck",
+     "position": "QB",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Chris Henry Jr.",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Chris Marshall",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "CJ Baxter",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "CJ Hicks",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Colston Loveland",
+     "position": "TE",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Connor Weigman",
+     "position": "QB",
+     "mine": true
+    },
+    {
+     "name": "Dacari Collins",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Dakorien Moore",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Dallas Wilson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Damarion Mays",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Damien Martinez",
+     "position": "RB",
+     "mine": true,
+     "draftYear": 2025
+    },
+    {
+     "name": "Dane Key",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Dante Moore",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Darius Taylor",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Demond Demas",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Denver Harris",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Denzel Boston",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Devin Neal",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Dia Bell",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "DJ Giddens",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "DJ Lagway",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "DJ Uiagalelei",
+     "position": "QB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "DONOVAN EDWARDS",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Donovan Smith",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Dorian Singer",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Drew Allar",
+     "position": "QB",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Dylan Edwards",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Dylan McDuffie",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Dylan Raiola",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Dylan Sampson",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Elic Ayomanor",
+     "position": "WR",
+     "mine": true,
+     "draftYear": 2025
+    },
+    {
+     "name": "Elijah Griffin",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Elijah Sarratt",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Emeka Egbuka",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Emmanuel Henderson",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Eric Singleton Jr.",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Ethan Feaster",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "Eugene Wilson III",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Euguene Hilton",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Evan Stewart",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Fadil Diggs",
+     "position": "IDP",
+     "mine": true,
+     "draftYear": 2025
+    },
+    {
+     "name": "Faizon Brandon",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Fernando Mendoza",
+     "position": "QB",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Garrett Nussmeier",
+     "position": "QB",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Germie Bernard",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Gideon Davidson",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Graham Mertz",
+     "position": "QB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Grayson McCall",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Harlem Berry",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Harold Perkins Jr.",
+     "position": "IDP",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Isaac Brown",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Isaiah Bond",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Isaiah Horton",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jackson Arnold",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "JaCorey Brooks",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Jalen Milroe",
+     "position": "QB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Jalin Conyers",
+     "position": "TE",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Jamal Haynes",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Jamarion Miller",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "James Peoples",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jamie Ffrench",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jamon Dumas-Johnson",
+     "position": "IDP",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Jared Curtis",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Jarquez Hunter",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Jaxson Dart",
+     "position": "QB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Jayce Brown",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jaydn Ott",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Jaydon Blue",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Jeremiah Smith",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jeremiyah Love",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Jerome Myles",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jerrick Gibson",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "John Mateer",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Johntay Cook II",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jojo Earle",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Jonah Coleman",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Jordan James",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Jordyn Tyson",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "JT Tuimoloau",
+     "position": "IDP",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Julian Sayin",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Jurrion Dickey",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "Justice Haynes",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Justin Flowe",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Kaden Prather",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Kaleb Jackson",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Kavian Bryant",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Kaytron Allen",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Keelon Russell",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Keisean Henderson",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Keon Keeley",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Kevin Concepcion",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Kyle Monangai",
+     "position": "RB",
+     "mine": true,
+     "draftYear": 2025
+    },
+    {
+     "name": "Kyren Lacy",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Lander Barton",
+     "position": "IDP",
+     "mine": true,
+     "draftYear": 2026
+    },
+    {
+     "name": "LaNorris Sellers",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Lawson Luckie",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Lorenzo Styles",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Luke Lachey",
+     "position": "TE",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Luther Burden",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Makai Lemon",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Makhi Hughes",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Malachi Fields",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Malachi Nelson",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Malik Benson",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Mario Williams",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Mark Bowman",
+     "position": "TE",
+     "mine": false
+    },
+    {
+     "name": "Mason Taylor",
+     "position": "TE",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Matthew Golden",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Micah Hudson",
+     "position": "WR",
+     "mine": true
+    },
+    {
+     "name": "MICHAEL TRIGG",
+     "position": "TE",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Mike Matthews",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Montrell Johnson",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Mykel Williams",
+     "position": "IDP",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Nate Frazier",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Nic Anderson",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Nicholas Singleton",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Nick Marsh",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Nico Iamaleava",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Noah FIFITA",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Nyck Harbor",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Ollie Gordon",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Omarion Hampton",
+     "position": "RB",
+     "mine": true,
+     "draftYear": 2025
+    },
+    {
+     "name": "Oronde Gadsden II",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Oscar Delp",
+     "position": "TE",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Ousmane Kromah",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Quincy Porter",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Quinn Ewers",
+     "position": "QB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Quinshon Judkins",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Quinton Joyner",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Quinton Martin",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Raheim Sanders",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "REUBEN OWENS",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Ryan Williams",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Ryan Wingo",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Sam Leavitt",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Sammy Brown",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Savion Hiter",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Shakai Mills Knight",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Shedeur Sanders",
+     "position": "QB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Squirrel White",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Suntarine Perkins",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Tavien St. Clair",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Terrence Lewis",
+     "position": "IDP",
+     "mine": false
+    },
+    {
+     "name": "Terry Bussey",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Tetairoa McMillan",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Tez Johnson",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "TJ Moore",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Travis Hunter",
+     "position": "WR",
+     "mine": true,
+     "draftYear": 2025
+    },
+    {
+     "name": "Tre Harris",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Tre Wisner",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "TreVeyeon Henderson",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Trevor Etienne",
+     "position": "RB",
+     "mine": false,
+     "draftYear": 2025
+    },
+    {
+     "name": "Tristen Keys",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Tyler Van Dyke",
+     "position": "QB",
+     "mine": true
+    },
+    {
+     "name": "Zachariah Branch",
+     "position": "WR",
+     "mine": false,
+     "draftYear": 2026
+    },
+    {
+     "name": "Jaron-Keawe Sagapolutele",
+     "position": "QB",
+     "mine": false
+    },
+    {
+     "name": "Malachi Toney",
+     "position": "WR",
+     "mine": false
+    },
+    {
+     "name": "Ezavier Crowell",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Kewan Lacy",
+     "position": "RB",
+     "mine": false
+    },
+    {
+     "name": "Jadan Baugh",
+     "position": "RB",
+     "mine": false
+    }
+   ]
+  }
+ ]
+}

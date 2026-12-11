@@ -82,6 +82,14 @@ const playerSchema = new mongoose.Schema({
   sheetRank: Number,          // Overall rank from the DraftAssistant curated Google Sheet
   sheetRating: Number,        // Composite rating from the curated sheet
   sheetAvgOvrRank: Number,    // Average overall rank across sources in the curated sheet
+  // Merged devy master board (backend/data/devyMasterBoard.json)
+  masterBoardRank: Number,      // overall rank across the 2028/2029/2030 classes
+  masterBoardValue: Number,     // 0-100 dynasty value used for need-weighted targets
+  masterBoardTier: Number,      // 1 (elite) .. 5
+  masterBoardClassRank: Number, // rank within the player's own draft class
+  masterBoardFlags: [String],   // e.g. ['injury', 'transfer'] from board notes
+  masterBoardNotes: String,     // stats / recruiting line + injury/transfer notes
+  masterBoardSource: String,
 
   // Metadata
   dataSource: { type: String, default: 'seed' },

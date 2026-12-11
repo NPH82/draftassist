@@ -69,6 +69,13 @@ async function start() {
     console.warn('[Server] Sleeper ID sync failed (non-fatal):', err.message);
   }
 
+  // Load the curated devy master board (2028/2029/2030 classes). Safe to re-run.
+  try {
+    await require('./services/devyMasterBoard').seedDevyMasterBoard();
+  } catch (err) {
+    console.warn('[Server] Devy master board seed failed (non-fatal):', err.message);
+  }
+
   startScheduler();
 
   app.listen(PORT, () => {

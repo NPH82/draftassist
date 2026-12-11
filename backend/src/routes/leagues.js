@@ -32,6 +32,14 @@ const DevyDiscrepancyReport = require('../models/DevyDiscrepancyReport');
 const { extractDevyCandidatesFromAlias } = require('../utils/devyNoteParser');
 const { normalizeComparableName, scoreComparableNameMatch } = require('../utils/devyNameMatcher');
 const { shouldExcludeAvailableByDrafted } = require('../utils/devyPoolDraftExclusion');
+const {
+  canonicalDevyName,
+  findLeagueSheet,
+  summarizeLeagueSheet,
+  computeDevyNeeds,
+  rankDevyTargets,
+} = require('../utils/devyTargeting');
+const devyMasterBoard = require('../services/devyMasterBoard');
 
 const KTC_TO_FP = 68 / 9500;
 const SKILL_POSITIONS = new Set(['QB', 'RB', 'WR', 'TE']);
@@ -1342,7 +1350,14 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
     // completed drafts (Sleeper roster sync lags behind pick data after completion).
     const draftedPlayerIds = new Set();
     const draftedPlayerNames = new Set();
+    let draftStatus = null;
     if (league.draftId) {
+      try {
+        const draft = await sleeperService.getDraft(league.draftId);
+        draftStatus = draft?.status || null;
+      } catch (e) {
+        console.warn('[DevyPool] Draft status unavailable:', e.message);
+      }
       try {
         const draftPicks = await sleeperService.getDraftPicks(league.draftId);
         for (const pick of (draftPicks || [])) {
@@ -1385,6 +1400,16 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
     } catch (e) {
       console.warn('[DevyPool] Discrepancy report exclusions unavailable:', e.message);
     }
+
+    // Commissioner devy ownership sheet for this league (backend/data/devyLeagueRosters.json).
+    // Every player listed there is already drafted in this league, so it is excluded from
+    // the available pool even when Sleeper notes are missing or misspelled.
+    const sheetYear = new Date().getFullYear();
+    const leagueSheet = findLeagueSheet(league.name, devyMasterBoard.getLeagueSheets());
+    const sheetSummary = summarizeLeagueSheet(leagueSheet, devyMasterBoard.getMasterBoardIndex(), {
+      graduationYear: sheetYear,
+    });
+    for (const name of sheetSummary.excludedNames) draftedPlayerNames.add(name);
 
     // Fallback exclusion from persisted ownership snapshots for this league.
     // This prevents known drafted devy players from reappearing when live note
@@ -1567,7 +1592,7 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
     }
     // Load devy players from our DB
     const devyDbPlayers = await Player.find({ isDevy: true })
-      .select('sleeperId name position college team devyClass devyKtcValue devyKtcRank ktcValue fantasyProsValue fantasyProsRank underdogAdp dasScore age nflDraftYear sheetRank sheetRating sheetAvgOvrRank')
+      .select('sleeperId name position college team devyClass devyKtcValue devyKtcRank ktcValue fantasyProsValue fantasyProsRank underdogAdp dasScore age nflDraftYear sheetRank sheetRating sheetAvgOvrRank masterBoardRank masterBoardValue masterBoardTier masterBoardClassRank masterBoardFlags masterBoardNotes')
       .lean();
 
     const devyBySleeperID = Object.fromEntries(devyDbPlayers.map(p => [p.sleeperId, p]));
@@ -1888,6 +1913,8 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
         if (p.sleeperId && rosteredDevySleeperIds.has(p.sleeperId)) return false;
         // Name-based exclusions.
         const pNorm = normalizeName(p.name);
+        // Listed on this league's commissioner sheet (handles nicknames like "Ezavier (EJ) Crowell").
+        if (sheetSummary.excludedNames.has(canonicalDevyName(p.name))) return false;
         if (rosteredNames.has(pNorm)) return false;
         if (rosteredDevyNames.has(pNorm)) return false;
         if (draftedPlayerNames.has(pNorm)) return false;
@@ -1943,6 +1970,12 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
           sheetRating: p.sheetRating || null,
           sheetAvgOvrRank: p.sheetAvgOvrRank || null,
           sheetVsKtcDelta: (p.sheetRank && p.devyKtcRank) ? (p.devyKtcRank - p.sheetRank) : null,
+          masterBoardRank: p.masterBoardRank || null,
+          masterBoardValue: p.masterBoardValue || null,
+          masterBoardTier: p.masterBoardTier || null,
+          masterBoardClassRank: p.masterBoardClassRank || null,
+          masterBoardFlags: Array.isArray(p.masterBoardFlags) ? p.masterBoardFlags : [],
+          masterBoardNotes: p.masterBoardNotes || null,
           fpEquivalent: fpEquivalentValue(p, true),
         };
       })
@@ -1951,10 +1984,11 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
 
     const availableBestByKey = new Map();
     const availablePriority = (row) => {
+      const masterBonus = Number.isFinite(row.masterBoardRank) ? Math.max(0, 10000 - row.masterBoardRank) : 0;
       const sheetBonus = Number.isFinite(row.sheetRank) ? Math.max(0, 5000 - row.sheetRank) : 0;
       const ktcBonus = Number.isFinite(row.devyKtcRank) ? Math.max(0, 3000 - row.devyKtcRank) : 0;
       const valueBonus = Number(row.devyKtcValue || row.ktcValue || 0) / 10;
-      return sheetBonus + ktcBonus + valueBonus;
+      return masterBonus + sheetBonus + ktcBonus + valueBonus;
     };
 
     for (const row of availableCandidates) {
@@ -1968,6 +2002,13 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
 
     const availablePool = [...availableBestByKey.values()]
       .sort((a, b) => {
+        // The curated master board leads; prospects it does not cover follow in sheet/KTC order.
+        const aMaster = Number.isFinite(a.masterBoardRank) ? a.masterBoardRank : null;
+        const bMaster = Number.isFinite(b.masterBoardRank) ? b.masterBoardRank : null;
+        if (aMaster != null && bMaster != null && aMaster !== bMaster) return aMaster - bMaster;
+        if (aMaster != null && bMaster == null) return -1;
+        if (aMaster == null && bMaster != null) return 1;
+
         const aSheet = Number.isFinite(a.sheetRank) ? a.sheetRank : null;
         const bSheet = Number.isFinite(b.sheetRank) ? b.sheetRank : null;
         if (aSheet != null && bSheet != null && aSheet !== bSheet) return aSheet - bSheet;
@@ -2330,9 +2371,29 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
       }
     }
 
+    // Need-weighted targets for the signed-in manager: their Sleeper-rostered devy
+    // prospects plus their rows on the commissioner sheet.
+    const myDevyRows = [
+      ...dedupedRosterList.filter((row) => row.ownerId && row.ownerId === req.user?.sleeperId),
+      ...sheetSummary.mine,
+    ];
+    const myDevyNeeds = computeDevyNeeds(myDevyRows, { graduationYear: currentYear });
+    const targets = rankDevyTargets(availablePool, myDevyNeeds.needs, { limit: 10 });
+
     res.json({
       leagueId,
       leagueName: league.name,
+      draftStatus,
+      // Poll faster while the league draft is live so picks drop out of the pool quickly.
+      refreshHintMs: draftStatus === 'drafting' ? 10000 : 45000,
+      targets,
+      myDevyNeeds,
+      leagueSheet: leagueSheet ? {
+        leagueName: leagueSheet.leagueName,
+        sheetLastModified: leagueSheet.sheetLastModified || null,
+        playersListed: (leagueSheet.players || []).length,
+        unmatchedCount: sheetSummary.unmatched.length,
+      } : null,
       isDevyLeague: devyEnabled,
       isIdpLeague: idpEnabled,
       positionFilters,
@@ -2348,6 +2409,7 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
         graduated: graduatedList.length,
         available: availablePool.length,
         availableRookies: availableRookies.length,
+        targets: targets.length,
       },
     });
   } catch (err) {
