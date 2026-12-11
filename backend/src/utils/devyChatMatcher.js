@@ -104,50 +104,77 @@ function matchChatPicks(text, players) {
   const matchedNames = new Set();
 
   for (const line of rawLines) {
-    const tokens = canonicalDevyName(line).split(' ').filter(Boolean);
-    const linePositions = new Set(tokens.filter((token) => POSITION_TOKENS.has(token)));
-
-    let matches = [];
-    for (const candidate of candidates) {
-      const confidence = bestConfidence(candidate, tokens, linePositions);
-      if (!confidence) continue;
-      matches.push({
-        name: candidate.name,
-        position: candidate.position,
-        sleeperId: candidate.sleeperId,
-        confidence,
-        surname: candidate.surname,
-      });
-    }
-
-    // A full-name hit covers weaker hits on the same surname in that line
-    // ("Caleb Hawkins RB" should not also offer another RB named Hawkins).
-    const exactSurnames = new Set(matches.filter((m) => m.confidence === 'exact').map((m) => m.surname));
-    matches = matches
-      .filter((m) => m.confidence === 'exact' || !exactSurnames.has(m.surname))
-      .sort((a, b) => CONFIDENCE_RANK[b.confidence] - CONFIDENCE_RANK[a.confidence] || a.name.localeCompare(b.name));
-
+    const matches = matchLine(line, candidates);
     if (!matches.length) {
       unmatchedLines.push(line);
       continue;
     }
-
-    // Two or more weaker matches sharing a surname means the line is ambiguous.
-    const surnameCounts = new Map();
-    for (const m of matches) surnameCounts.set(m.surname, (surnameCounts.get(m.surname) || 0) + 1);
-    lines.push({
-      line,
-      matches: matches.map(({ surname, ...rest }) => ({
-        ...rest,
-        ambiguous: rest.confidence !== 'exact' && surnameCounts.get(surname) > 1,
-      })),
-    });
+    lines.push({ line, matches });
     for (const m of matches) matchedNames.add(m.name);
   }
 
   return { lines, matchedCount: matchedNames.size, unmatchedLines };
 }
 
+/**
+ * Same matching for chat messages read from Sleeper: one entry per message that
+ * names an available player, with who posted it and when. Never hides anyone.
+ * @param {Array<{messageId, authorId, authorName, text, createdMs}>} messages
+ */
+function detectChatPicks(messages, players) {
+  const candidates = prepareCandidates(players);
+  const picks = [];
+  for (const message of (messages || [])) {
+    const line = String(message?.text || '').trim().slice(0, MAX_LINE_LENGTH);
+    if (!line) continue;
+    const matches = matchLine(line, candidates);
+    if (!matches.length) continue;
+    picks.push({
+      messageId: message.messageId || null,
+      authorId: message.authorId || null,
+      authorName: message.authorName || null,
+      createdMs: message.createdMs || 0,
+      line,
+      matches,
+    });
+  }
+  return picks;
+}
+
+function matchLine(line, candidates) {
+  const tokens = canonicalDevyName(line).split(' ').filter(Boolean);
+  const linePositions = new Set(tokens.filter((token) => POSITION_TOKENS.has(token)));
+
+  let matches = [];
+  for (const candidate of candidates) {
+    const confidence = bestConfidence(candidate, tokens, linePositions);
+    if (!confidence) continue;
+    matches.push({
+      name: candidate.name,
+      position: candidate.position,
+      sleeperId: candidate.sleeperId,
+      confidence,
+      surname: candidate.surname,
+    });
+  }
+
+  // A full-name hit covers weaker hits on the same surname in that line
+  // ("Caleb Hawkins RB" should not also offer another RB named Hawkins).
+  const exactSurnames = new Set(matches.filter((m) => m.confidence === 'exact').map((m) => m.surname));
+  matches = matches
+    .filter((m) => m.confidence === 'exact' || !exactSurnames.has(m.surname))
+    .sort((a, b) => CONFIDENCE_RANK[b.confidence] - CONFIDENCE_RANK[a.confidence] || a.name.localeCompare(b.name));
+
+  // Two or more weaker matches sharing a surname means the line is ambiguous.
+  const surnameCounts = new Map();
+  for (const m of matches) surnameCounts.set(m.surname, (surnameCounts.get(m.surname) || 0) + 1);
+  return matches.map(({ surname, ...rest }) => ({
+    ...rest,
+    ambiguous: rest.confidence !== 'exact' && surnameCounts.get(surname) > 1,
+  }));
+}
+
 module.exports = {
   matchChatPicks,
+  detectChatPicks,
 };

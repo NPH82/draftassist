@@ -6,6 +6,7 @@ import {
   undoDevyTaken,
   matchDevyChat,
 } from '../../services/api';
+import SleeperChatLive from './SleeperChatLive';
 
 const SKILL_POSITIONS = ['QB', 'RB', 'WR', 'TE'];
 
@@ -663,6 +664,16 @@ export default function DevyPool({ leagueId }) {
                 {chatOpen ? 'Hide' : 'Paste chat'}
               </button>
             </div>
+            <SleeperChatLive
+              leagueId={leagueId}
+              players={data.available || []}
+              draftStatus={data.draftStatus}
+              refreshMs={refreshMs}
+              markedThisSession={markedThisSession}
+              markingKey={markingKey}
+              takenKey={takenKey}
+              onMarkTaken={handleMarkTaken}
+            />
             {chatOpen && (
               <div style={{ marginTop: '0.4rem' }}>
                 <div className="text-xs text-muted" style={{ marginBottom: '0.3rem' }}>

@@ -13,7 +13,9 @@ api.interceptors.request.use(config => {
 });
 
 // Auth
-export const login = (username) => api.post('/auth/login', { username }).then(r => r.data);
+export const login = (username, password) => api.post('/auth/login', password ? { username, password } : { username }).then(r => r.data);
+export const sleeperConnect = (password) => api.post('/auth/sleeper-connect', { password }).then(r => r.data);
+export const sleeperDisconnect = () => api.post('/auth/sleeper-disconnect').then(r => r.data);
 export const logout = () => api.post('/auth/logout').then(r => r.data);
 export const getMe = () => api.get('/auth/me').then(r => r.data);
 
@@ -35,6 +37,7 @@ export const reportDevyDiscrepancy = (id, data) => api.post(`/leagues/${id}/devy
 export const markDevyTaken = (id, data) => api.post(`/leagues/${id}/devy-taken`, data).then(r => r.data);
 export const undoDevyTaken = (id, markId) => api.delete(`/leagues/${id}/devy-taken/${markId}`).then(r => r.data);
 export const matchDevyChat = (id, data) => api.post(`/leagues/${id}/devy-chat-match`, data).then(r => r.data);
+export const getDevyChatPicks = (id, data) => api.post(`/leagues/${id}/devy-chat-picks`, data).then(r => r.data);
 export const submitDraftFeedback = (id, data) => api.post(`/leagues/${id}/draft-feedback`, data).then(r => r.data);
 export const getLeagueDraftGrade = (id) => api.get(`/leagues/${id}/draft-grade`).then(r => r.data);
 

@@ -4,6 +4,8 @@ import { useApp } from '../context/AppContext';
 
 export default function Login() {
   const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [needsPassword, setNeedsPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const { login } = useApp();
@@ -17,9 +19,11 @@ export default function Login() {
     setLoading(true);
     setError(null);
     try {
-      await login(clean);
+      await login(clean, needsPassword ? password : undefined);
+      setPassword('');
       navigate('/dashboard');
     } catch (err) {
+      if (err.response?.data?.passwordRequired) setNeedsPassword(true);
       setError(err.response?.data?.error || 'Login failed. Check your Sleeper username.');
     } finally {
       setLoading(false);
@@ -63,10 +67,32 @@ export default function Login() {
               className="w-full"
               disabled={loading}
             />
-            <div className="text-xs text-muted" style={{ marginTop: '0.3rem' }}>
-              No password needed -- uses Sleeper's public API
-            </div>
+            {!needsPassword && (
+              <div className="text-xs text-muted" style={{ marginTop: '0.3rem' }}>
+                No password needed unless you connected Sleeper chat
+              </div>
+            )}
           </div>
+
+          {needsPassword && (
+            <div>
+              <label htmlFor="password" className="text-sm font-semibold" style={{ display: 'block', marginBottom: '0.4rem' }}>
+                Sleeper Password
+              </label>
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                autoComplete="current-password"
+                className="w-full"
+                disabled={loading}
+              />
+              <div className="text-xs text-muted" style={{ marginTop: '0.3rem' }}>
+                This account has Sleeper chat connected, so the app checks your password with Sleeper. It is never stored.
+              </div>
+            </div>
+          )}
 
           {error && (
             <div style={{ background: '#450a0a', border: '1px solid var(--red)', borderRadius: 6, padding: '0.6rem 0.75rem', fontSize: '0.85rem', color: '#fca5a5' }}>
@@ -74,7 +100,7 @@ export default function Login() {
             </div>
           )}
 
-          <button type="submit" className="btn btn-primary w-full" disabled={loading || !username.trim()}>
+          <button type="submit" className="btn btn-primary w-full" disabled={loading || !username.trim() || (needsPassword && !password)}>
             {loading ? 'Connecting...' : 'Connect to Sleeper'}
           </button>
         </form>
