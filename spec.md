@@ -65,7 +65,7 @@ A web-based dynasty fantasy football draft assistant that integrates with Sleepe
 - **Devy pool hardening for drafted/duplicate misses**: pool build now overlays DB rosters with live Sleeper rosters, excludes picked players regardless of draft status (in-progress or complete), excludes full roster membership (`allRosterIds`), and dedupes rostered/available rows by canonical identity (owner + devy identity for rostered, sleeperId/name+position for available)
 - **Alias mismatch fallback exclusion added**: reverse fuzzy matching now excludes available DB records when note-candidate names map back to the same player despite name variations/typos (e.g., `Nate/Nathan`, `Frazier/Fraizer`, truncated school suffixes)
 - **User-reported devy discrepancy workflow added**: available devy rows now expose a `Report drafted` action that submits a discrepancy report; backend persists report reason/details in `DevyDiscrepancyReport`, applies learning updates to `ManagerProfile`, and sends a maintainer email via SMTP when configured
-- **Devy pool background refresh**: the `DevyPool` component re-fetches automatically every 45 seconds so picks made mid-session are excluded without a manual page reload; background errors are silently swallowed to avoid overwriting visible error state
+- **Devy pool background refresh**: the `DevyPool` component re-fetches automatically (every 45 seconds, or every 10 seconds while the league draft is live; see `refreshHintMs`) so picks made mid-session are excluded without a manual page reload; background errors are silently swallowed to avoid overwriting visible error state
 - **Reversed-name drafted exclusion**: exclusion logic now handles token-order mismatches (e.g. `Hardy Ahmad` vs `Ahmad Hardy`) so drafted players are not shown as available regardless of name-field direction in the source data
 - **Discrepancy email diagnostics logging**: backend now logs safe SMTP diagnostics for devy discrepancy notifications (attempt start/end, timeout wrapper timing, report ID correlation, and provider error metadata without exposing SMTP credentials) to speed production troubleshooting
 - **Discrepancy email header hardening**: SMTP `to`/`from` and dynamic subject segments now strip CR/LF and normalize whitespace before send to prevent header-injection attempts from user-supplied values
@@ -180,6 +180,7 @@ services/
 | POST | `/refresh/depth-charts` | Trigger depth chart scrape now |
 | POST | `/load-player-data` | Trigger one-time deep load: PFR + ESPN + RotoWire |
 | POST | `/seed-rookies/:year` | Seed a draft class from `rookieSeed{year}.json` (skips if already present) |
+| POST | `/seed-devy-master-board` | Re-apply the 2026-27 devy master board (`backend/data/devyMasterBoard.json`) to Player docs; also runs at startup and after each devy rankings refresh |
 | POST | `/import-sleeper-players` | Upsert all skill-position players from Sleeper (safe to re-run) |
 | POST | `/sync-sleeper-ids` | Back-fill `sleeperId` on unmatched players |
 | POST | `/learn` | Scan user leagues + leaguemate leagues for completed drafts |
@@ -419,6 +420,14 @@ The starting dynasty board is seeded from a Claude-generated Top 48 dynasty rook
   - **Availability predictions** -- probability a player is still on the board at a given pick
   - **Roster construction patterns** -- which player types a manager targets based on their current roster state
   - **Devy discrepancy feedback loop** -- user-submitted "already drafted" misses are persisted with reason codes, counted in manager learning history, and surfaced in scouting notes for iterative rules tuning
+
+### Devy Master Board, League Sheets and Targets (2026-27 devy drafts)
+- **Master board** (`backend/data/devyMasterBoard.json`): 405 prospects merged from the owner's Top 200 list (2028 + 2029 NFL classes) and Class of 2027 recruit list (2030 NFL class). `value = 100 x 0.985^(classRank-1) x classFactor` (2028 1.00, 2029 0.93, 2030 0.80; 2030 TE x0.75, RB x0.95). Tiers by overall rank: 1-12 / 13-36 / 37-72 / 73-144 / 145+. `injury` / `transfer` flags parsed from notes
+- **Seeding** (`services/devyMasterBoard.js`): `seedDevyMasterBoard()` clears `masterBoard*` fields, then matches by canonical name + position (skips veterans), sets `masterBoardRank/Value/Tier/ClassRank/Flags/Notes/Source`, and creates missing prospects with `dataSource: 'devy-master-board'`
+- **League sheets** (`backend/data/devyLeagueRosters.json`): devy players already drafted per league, from the commissioner spreadsheets (names + positions + a `mine` flag only; no manager handles). Matched to the Sleeper league by name via `findLeagueSheet()`. Every sheet player (and its resolved board name) is excluded from Available, as a backstop when a Sleeper note is missing or misspelled. Players whose draft year has passed are ignored
+- **Name resolution** (`utils/devyTargeting.js`): canonical names (suffixes, punctuation, parenthetical nicknames), exact match first, then fuzzy match >= 0.88 (edit distance with transpositions) within the same position only
+- **`GET /api/leagues/:leagueId/devy-pool` additions**: `targets` (top 10 available, `targetScore = baseValue x (1 + 0.12 x positional need)`, with `targetReasons`), `myDevyNeeds` (`held`, `needs`, `targets`; default superflex targets QB 3 / RB 3 / WR 4 / TE 1), `draftStatus`, `refreshHintMs` (10000 while the league draft is `drafting`, else 45000), `leagueSheet` summary. Available sort puts master-board players first
+- **Frontend** (`DevyPool.jsx`): "Best targets for your roster" panel (top 5) with held/open counts, `Board #N (Tn)` and flag labels on rows, polling interval follows `refreshHintMs`, live-draft indicator and last-updated time
 
 ### Devy Discrepancy Reporting
 - Endpoint: `POST /api/leagues/:leagueId/devy-discrepancy`

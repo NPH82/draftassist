@@ -277,6 +277,16 @@ router.get('/manager-search', adminGate, async (req, res) => {
   }
 });
 
+// POST /api/admin/seed-devy-master-board -- (re)load backend/data/devyMasterBoard.json
+router.post('/seed-devy-master-board', adminGate, async (req, res) => {
+  try {
+    const result = await require('../services/devyMasterBoard').seedDevyMasterBoard();
+    res.json({ message: `Devy master board loaded (${result.total} prospects)`, ...result });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // POST /api/admin/seed-rookies/:year -- seed a draft class if not already in DB
 router.post('/seed-rookies/:year', adminGate, async (req, res) => {
   const year = parseInt(req.params.year, 10);

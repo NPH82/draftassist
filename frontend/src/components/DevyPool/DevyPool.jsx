@@ -14,6 +14,12 @@ function fpEq(p) {
 
 function sheetVsKtcLabel(player) {
   const labels = [];
+  if (player.masterBoardRank) {
+    labels.push(`Board #${player.masterBoardRank}${player.masterBoardTier ? ` (T${player.masterBoardTier})` : ''}`);
+  }
+  if (Array.isArray(player.masterBoardFlags) && player.masterBoardFlags.length) {
+    labels.push(`⚠ ${player.masterBoardFlags.join('/')}`);
+  }
   if (player.sheetRank) labels.push(`Sheet #${player.sheetRank}`);
   if (player.devyKtcRank) labels.push(`KTC #${player.devyKtcRank}`);
   if (player.sheetVsKtcDelta === 0) labels.push('Aligned');
@@ -210,25 +216,32 @@ export default function DevyPool({ leagueId }) {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedPlayers, setSelectedPlayers] = useState({});
   const [reportStatus, setReportStatus] = useState(null);
+  const [lastRefreshed, setLastRefreshed] = useState(null);
+
+  // The backend sends refreshHintMs: 10s while the league draft is live, 45s otherwise.
+  const refreshMs = Math.max(5000, Number(data?.refreshHintMs) || 45_000);
 
   useEffect(() => {
     if (!leagueId) return;
     setLoading(true);
     setError(null);
     getDevyPool(leagueId)
-      .then(setData)
+      .then((res) => { setData(res); setLastRefreshed(new Date()); })
       .catch(err => setError(err?.response?.data?.error || 'Failed to load devy pool'))
       .finally(() => setLoading(false));
+  }, [leagueId]);
 
+  useEffect(() => {
+    if (!leagueId) return undefined;
     // Quietly re-fetch in the background so players drafted mid-session
     // are excluded without the user having to manually refresh.
     const interval = setInterval(() => {
       getDevyPool(leagueId)
-        .then(setData)
+        .then((res) => { setData(res); setLastRefreshed(new Date()); })
         .catch(() => { /* silent — don't clobber a visible error */ });
-    }, 45_000);
+    }, refreshMs);
     return () => clearInterval(interval);
-  }, [leagueId]);
+  }, [leagueId, refreshMs]);
 
   if (loading) return <div className="text-xs text-muted" style={{ padding: '0.5rem' }}>Loading devy pool…</div>;
   if (error) return <div className="text-xs" style={{ color: 'var(--red)', padding: '0.5rem' }}>{error}</div>;
@@ -248,6 +261,9 @@ export default function DevyPool({ leagueId }) {
     posFilter === 'ALL' ? players : players.filter((p) => playerMatchesPos(p, posFilter));
 
   const available = filterPos(data.available || []);
+  const targets = filterPos(data.targets || []).slice(0, 5);
+  const needs = data.myDevyNeeds?.needs || null;
+  const held = data.myDevyNeeds?.held || {};
   const rostered  = filterPos(data.rostered || []);
   const graduated = filterPos(data.graduated || []);
   const unknown   = filterPos(data.unknown || []);
@@ -409,6 +425,21 @@ export default function DevyPool({ leagueId }) {
         </div>
       </div>
 
+      <div className="text-xs text-muted" style={{ marginBottom: '0.4rem' }}>
+        {data.draftStatus === 'drafting' ? (
+          <span style={{ color: 'var(--green)', fontWeight: 600 }}>● Live draft — refreshing every {Math.round(refreshMs / 1000)}s</span>
+        ) : (
+          <span>Auto-refresh every {Math.round(refreshMs / 1000)}s</span>
+        )}
+        {lastRefreshed && <span> · updated {lastRefreshed.toLocaleTimeString()}</span>}
+        {data.leagueSheet && (
+          <span>
+            {' '}· commissioner sheet: {data.leagueSheet.playersListed} drafted players excluded
+            {data.leagueSheet.sheetLastModified ? ` (sheet updated ${data.leagueSheet.sheetLastModified})` : ''}
+          </span>
+        )}
+      </div>
+
       {/* Position filter */}
       <div className="flex gap-1" style={{ marginBottom: '0.5rem', flexWrap: 'wrap' }}>
         {positionOptions.map(pos => (
@@ -480,6 +511,31 @@ export default function DevyPool({ leagueId }) {
               </>
             )}
           </div>
+
+          {targets.length > 0 && (
+            <div style={{ marginBottom: '0.6rem', padding: '0.45rem 0.6rem', borderRadius: 6, background: 'var(--bg-secondary)' }}>
+              <div className="text-xs font-semibold" style={{ color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
+                🎯 Best targets for your roster
+              </div>
+              {needs && (
+                <div className="text-xs text-muted" style={{ marginBottom: '0.35rem' }}>
+                  Your devy: {SKILL_POSITIONS.map((pos) => `${pos} ${held[pos] || 0}`).join(' · ')}
+                  {' '}— open: {SKILL_POSITIONS.filter((pos) => needs[pos] > 0).map((pos) => `${pos} ${needs[pos]}`).join(' · ') || 'none'}
+                </div>
+              )}
+              {targets.map((p, idx) => (
+                <div key={devyRowKey(p, idx)} style={{ fontSize: '0.74rem', marginBottom: '0.2rem' }}>
+                  <span style={{ fontWeight: 700 }}>{idx + 1}. </span>
+                  <span className={`pos-${p.position}`} style={{ fontWeight: 700, marginRight: '0.3rem' }}>{p.position}</span>
+                  <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{p.name}</span>
+                  {p.college && <span className="text-muted"> · {p.college}</span>}
+                  <div className="text-muted" style={{ fontSize: '0.64rem', marginLeft: '1rem' }}>
+                    {(p.targetReasons || []).join(' · ')}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           {reportStatus && (
             <div

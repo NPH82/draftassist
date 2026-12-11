@@ -181,7 +181,7 @@ function scoreDevyRecord(record = {}) {
 
 async function dedupeDevyPlayers() {
   const records = await Player.find({ isDevy: true })
-    .select('_id name position college devyClass devyKtcValue devyKtcRank devyFpRank bigBoardRank sheetRank sheetRating sheetAvgOvrRank sleeperId athletics dataSource')
+    .select('_id name position college devyClass devyKtcValue devyKtcRank devyFpRank bigBoardRank sheetRank sheetRating sheetAvgOvrRank sleeperId athletics dataSource masterBoardRank masterBoardValue masterBoardTier masterBoardClassRank masterBoardFlags masterBoardNotes masterBoardSource')
     .lean();
 
   const groups = new Map();
@@ -231,6 +231,14 @@ async function dedupeDevyPlayers() {
       if (!merged.devyClass && record.devyClass) merged.devyClass = record.devyClass;
       if (!merged.sleeperId && record.sleeperId) merged.sleeperId = record.sleeperId;
       if (!merged.athletics?.fortyTime && record.athletics?.fortyTime) merged.athletics = record.athletics;
+    }
+
+    // Keep master-board fields from whichever duplicate carries them.
+    const masterSource = [primary, ...secondary].find((record) => Number.isFinite(record.masterBoardRank));
+    if (masterSource) {
+      for (const field of ['masterBoardRank', 'masterBoardValue', 'masterBoardTier', 'masterBoardClassRank', 'masterBoardFlags', 'masterBoardNotes', 'masterBoardSource']) {
+        if (masterSource[field] != null) merged[field] = masterSource[field];
+      }
     }
 
     await Player.updateOne({ _id: primary._id }, { $set: merged }).catch(() => {});
@@ -479,6 +487,13 @@ async function refreshDevyRankings() {
   }
 
   const deduped = await dedupeDevyPlayers();
+
+  // Re-apply the curated master board so its ranks survive scraper merges.
+  try {
+    await require('../services/devyMasterBoard').seedDevyMasterBoard();
+  } catch (e) {
+    console.warn('[Scraper] devy master board re-seed failed:', e.message);
+  }
 
   // Sweep out any devy players whose draft class has already passed.
   // Scraper-sourced records use devyClass (not nflDraftYear), so this is the
