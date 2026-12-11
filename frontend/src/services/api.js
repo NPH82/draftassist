@@ -12,6 +12,10 @@ api.interceptors.request.use(config => {
   return config;
 });
 
+// Server health (wakes the Render backend; true once it can serve requests)
+export const checkServerHealth = () =>
+  api.get('/health', { timeout: 8000 }).then(r => r.data?.ok === true);
+
 // Auth
 export const login = (username, password) => api.post('/auth/login', password ? { username, password } : { username }).then(r => r.data);
 export const sleeperConnect = (password) => api.post('/auth/sleeper-connect', { password }).then(r => r.data);
