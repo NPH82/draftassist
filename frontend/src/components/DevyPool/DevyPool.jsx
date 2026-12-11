@@ -1,5 +1,11 @@
 import { useState, useEffect } from 'react';
-import { getDevyPool, reportDevyDiscrepancy } from '../../services/api';
+import {
+  getDevyPool,
+  reportDevyDiscrepancy,
+  markDevyTaken,
+  undoDevyTaken,
+  matchDevyChat,
+} from '../../services/api';
 
 const SKILL_POSITIONS = ['QB', 'RB', 'WR', 'TE'];
 
@@ -33,6 +39,8 @@ function DevyPlayerRow({
   showOwner,
   onReportDrafted,
   reporting,
+  onMarkTaken,
+  marking,
   selectable,
   selected,
   onToggleSelect,
@@ -124,9 +132,30 @@ function DevyPlayerRow({
         </div>
       )}
 
-      {!showOwner && onReportDrafted && (
+      {!showOwner && (onReportDrafted || onMarkTaken) && (
         <div style={{ textAlign: 'right', marginLeft: '0.4rem' }}>
           <div style={{ display: 'flex', gap: '0.25rem', justifyContent: 'flex-end' }}>
+            {onMarkTaken && (
+              <button
+                type="button"
+                onClick={() => onMarkTaken(player)}
+                disabled={!!marking}
+                style={{
+                  fontSize: '0.66rem',
+                  border: 'none',
+                  borderRadius: 4,
+                  padding: '0.22rem 0.5rem',
+                  cursor: marking ? 'default' : 'pointer',
+                  background: marking ? 'var(--bg-primary)' : 'var(--accent, #6366f1)',
+                  color: marking ? 'var(--text-muted)' : '#fff',
+                  fontWeight: 700,
+                }}
+                title="Mark this player as taken in this league (can be undone)"
+              >
+                {marking ? '…' : 'Taken'}
+              </button>
+            )}
+            {onReportDrafted && (
             <button
               type="button"
               onClick={() => onReportDrafted(player)}
@@ -145,6 +174,7 @@ function DevyPlayerRow({
             >
               {reporting ? 'Sending...' : 'Report drafted'}
             </button>
+            )}
           </div>
         </div>
       )}
@@ -217,6 +247,13 @@ export default function DevyPool({ leagueId }) {
   const [selectedPlayers, setSelectedPlayers] = useState({});
   const [reportStatus, setReportStatus] = useState(null);
   const [lastRefreshed, setLastRefreshed] = useState(null);
+  const [markingKey, setMarkingKey] = useState(null);
+  const [undoingId, setUndoingId] = useState(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatText, setChatText] = useState('');
+  const [chatBusy, setChatBusy] = useState(false);
+  const [chatResult, setChatResult] = useState(null);
+  const [markedThisSession, setMarkedThisSession] = useState({});
 
   // The backend sends refreshHintMs: 10s while the league draft is live, 45s otherwise.
   const refreshMs = Math.max(5000, Number(data?.refreshHintMs) || 45_000);
@@ -371,6 +408,106 @@ export default function DevyPool({ leagueId }) {
     }
   }
 
+  const takenKey = (player) => `${String(player?.name || '').toLowerCase()}|${String(player?.position || '').toUpperCase()}`;
+
+  async function refreshPool() {
+    try {
+      const refreshed = await getDevyPool(leagueId);
+      setData(refreshed);
+      setLastRefreshed(new Date());
+    } catch {
+      // Keep the current view; the next poll will retry.
+    }
+  }
+
+  // One tap: hide the player in this league right away (no prompt, no email).
+  async function handleMarkTaken(player, source = 'tap') {
+    const key = takenKey(player);
+    setMarkingKey(key);
+    setReportStatus(null);
+    try {
+      const res = await markDevyTaken(leagueId, {
+        playerName: player.name,
+        position: player.position || null,
+        playerSleeperId: player.sleeperId || null,
+        source,
+      });
+      setMarkedThisSession((prev) => ({ ...prev, [key]: true }));
+      setData((prev) => {
+        if (!prev) return prev;
+        const keep = (p) => takenKey(p) !== key;
+        return {
+          ...prev,
+          available: (prev.available || []).filter(keep),
+          targets: (prev.targets || []).filter(keep),
+          takenMarks: [res.mark, ...(prev.takenMarks || [])],
+        };
+      });
+      setReportStatus({ type: 'ok', message: `${player.name} marked taken. Undo below if that was a mistake.` });
+      refreshPool();
+    } catch (err) {
+      setReportStatus({
+        type: 'err',
+        message: err?.response?.data?.error || `Couldn't mark ${player.name} taken. Try again.`,
+      });
+    } finally {
+      setMarkingKey(null);
+    }
+  }
+
+  async function handleUndoTaken(mark) {
+    setUndoingId(mark.id);
+    setReportStatus(null);
+    try {
+      await undoDevyTaken(leagueId, mark.id);
+      setMarkedThisSession((prev) => {
+        const next = { ...prev };
+        delete next[takenKey({ name: mark.playerName, position: mark.position })];
+        return next;
+      });
+      setReportStatus({ type: 'ok', message: `${mark.playerName} is back in the available list.` });
+      await refreshPool();
+    } catch (err) {
+      setReportStatus({
+        type: 'err',
+        message: err?.response?.data?.error || `Couldn't undo ${mark.playerName}.`,
+      });
+    } finally {
+      setUndoingId(null);
+    }
+  }
+
+  async function handleFindChatPicks() {
+    if (!chatText.trim()) return;
+    setChatBusy(true);
+    setChatResult(null);
+    try {
+      const players = (data?.available || []).map((p) => ({
+        name: p.name,
+        position: p.position,
+        sleeperId: p.sleeperId || null,
+      }));
+      const res = await matchDevyChat(leagueId, { text: chatText, players });
+      setChatResult(res);
+    } catch (err) {
+      setChatResult({ error: err?.response?.data?.error || 'Could not read that chat text.' });
+    } finally {
+      setChatBusy(false);
+    }
+  }
+
+  async function handleMarkAllExact() {
+    const seen = new Set();
+    for (const row of (chatResult?.lines || [])) {
+      for (const match of row.matches) {
+        const key = takenKey(match);
+        if (match.confidence !== 'exact' || seen.has(key) || markedThisSession[key]) continue;
+        seen.add(key);
+        await handleMarkTaken(match, 'chat');
+      }
+    }
+  }
+
   async function handleBulkReportDrafted() {
     const selected = Object.values(selectedPlayers);
     if (!selected.length) {
@@ -512,6 +649,146 @@ export default function DevyPool({ leagueId }) {
             )}
           </div>
 
+          <div style={{ marginBottom: '0.6rem', padding: '0.45rem 0.6rem', borderRadius: 6, background: 'var(--bg-secondary)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
+              <div className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                💬 Picks from league chat
+              </div>
+              <button
+                type="button"
+                className={`toggle-btn${chatOpen ? ' active' : ''}`}
+                style={{ padding: '0.15rem 0.5rem', fontSize: '0.68rem' }}
+                onClick={() => setChatOpen((o) => !o)}
+              >
+                {chatOpen ? 'Hide' : 'Paste chat'}
+              </button>
+            </div>
+            {chatOpen && (
+              <div style={{ marginTop: '0.4rem' }}>
+                <div className="text-xs text-muted" style={{ marginBottom: '0.3rem' }}>
+                  Paste the latest league chat messages. Nothing is hidden until you tap Taken.
+                </div>
+                <textarea
+                  value={chatText}
+                  onChange={(e) => setChatText(e.target.value)}
+                  rows={4}
+                  placeholder={'e.g. Caleb Hawkins RB Oklahoma State\nHawkins RB OkSt'}
+                  aria-label="League chat text"
+                  style={{ width: '100%', fontSize: '0.74rem', borderRadius: 5, padding: '0.35rem', background: 'var(--bg-primary)', color: 'var(--text-primary)', border: '1px solid var(--border, #333)', boxSizing: 'border-box' }}
+                />
+                <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.3rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={handleFindChatPicks}
+                    disabled={chatBusy || !chatText.trim()}
+                    style={{ padding: '0.2rem 0.55rem', fontSize: '0.7rem', borderRadius: 5, border: 'none', cursor: chatBusy ? 'default' : 'pointer', background: 'var(--accent, #6366f1)', color: '#fff', fontWeight: 600, opacity: chatBusy || !chatText.trim() ? 0.6 : 1 }}
+                  >
+                    {chatBusy ? 'Checking…' : 'Find picks'}
+                  </button>
+                  {chatResult?.lines?.some((row) => row.matches.some((m) => m.confidence === 'exact' && !markedThisSession[takenKey(m)])) && (
+                    <button
+                      type="button"
+                      onClick={handleMarkAllExact}
+                      disabled={!!markingKey}
+                      style={{ padding: '0.2rem 0.55rem', fontSize: '0.7rem', borderRadius: 5, border: 'none', cursor: 'pointer', background: 'var(--bg-primary)', color: 'var(--text-secondary)', fontWeight: 600 }}
+                    >
+                      Mark all full-name matches taken
+                    </button>
+                  )}
+                  {chatText && (
+                    <button
+                      type="button"
+                      onClick={() => { setChatText(''); setChatResult(null); }}
+                      style={{ padding: '0.2rem 0.55rem', fontSize: '0.7rem', borderRadius: 5, border: 'none', cursor: 'pointer', background: 'var(--bg-primary)', color: 'var(--text-muted)' }}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                {chatResult?.error && (
+                  <div className="text-xs" style={{ color: 'var(--red, #ef4444)', marginTop: '0.3rem' }}>{chatResult.error}</div>
+                )}
+                {chatResult && !chatResult.error && (
+                  <div style={{ marginTop: '0.4rem' }}>
+                    {chatResult.lines.length === 0 && (
+                      <div className="text-xs text-muted">No available players found in that text.</div>
+                    )}
+                    {chatResult.lines.map((row, rowIdx) => (
+                      <div key={`chat-${rowIdx}`} style={{ marginBottom: '0.35rem' }}>
+                        <div className="text-muted" style={{ fontSize: '0.66rem', fontStyle: 'italic' }}>“{row.line}”</div>
+                        {row.matches.map((m) => {
+                          const key = takenKey(m);
+                          const done = !!markedThisSession[key];
+                          const label = {
+                            exact: 'full name',
+                            close: 'close spelling, check',
+                            surname: 'surname + position, check',
+                          }[m.confidence];
+                          return (
+                            <div key={key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', fontSize: '0.74rem', marginTop: '0.12rem' }}>
+                              <div>
+                                <span className={`pos-${m.position}`} style={{ fontWeight: 700, marginRight: '0.3rem' }}>{m.position}</span>
+                                <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{m.name}</span>
+                                <span style={{ color: m.confidence === 'exact' ? 'var(--green)' : 'var(--yellow)', fontSize: '0.64rem', marginLeft: '0.35rem' }}>
+                                  {label}{m.ambiguous ? ', more than one fits' : ''}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleMarkTaken(m, 'chat')}
+                                disabled={done || markingKey === key}
+                                style={{ fontSize: '0.66rem', border: 'none', borderRadius: 4, padding: '0.2rem 0.5rem', cursor: done ? 'default' : 'pointer', background: done ? 'var(--bg-primary)' : 'var(--accent, #6366f1)', color: done ? 'var(--text-muted)' : '#fff', fontWeight: 700 }}
+                              >
+                                {done ? 'Marked' : markingKey === key ? '…' : 'Taken'}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
+                    {chatResult.unmatchedLines.length > 0 && (
+                      <details style={{ marginTop: '0.2rem' }}>
+                        <summary className="text-xs text-muted" style={{ cursor: 'pointer' }}>
+                          {chatResult.unmatchedLines.length} line{chatResult.unmatchedLines.length !== 1 ? 's' : ''} with no available player
+                        </summary>
+                        {chatResult.unmatchedLines.map((line, idx) => (
+                          <div key={`un-${idx}`} className="text-muted" style={{ fontSize: '0.66rem' }}>“{line}”</div>
+                        ))}
+                      </details>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+            {(data.takenMarks || []).length > 0 && (
+              <details style={{ marginTop: '0.4rem' }}>
+                <summary className="text-xs text-muted" style={{ cursor: 'pointer' }}>
+                  Marked taken in this league ({data.takenMarks.length})
+                </summary>
+                {data.takenMarks.map((mark) => (
+                  <div key={mark.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', fontSize: '0.72rem', marginTop: '0.15rem' }}>
+                    <div>
+                      {mark.position && <span className={`pos-${mark.position}`} style={{ fontWeight: 700, marginRight: '0.3rem' }}>{mark.position}</span>}
+                      <span style={{ color: 'var(--text-primary)' }}>{mark.playerName}</span>
+                      <span className="text-muted" style={{ fontSize: '0.62rem', marginLeft: '0.35rem' }}>
+                        {mark.source === 'chat' ? 'from chat' : 'tapped'}
+                        {mark.createdAt ? ` · ${new Date(mark.createdAt).toLocaleTimeString()}` : ''}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleUndoTaken(mark)}
+                      disabled={undoingId === mark.id}
+                      style={{ fontSize: '0.64rem', border: 'none', borderRadius: 4, padding: '0.15rem 0.45rem', cursor: 'pointer', background: 'var(--bg-primary)', color: 'var(--text-secondary)' }}
+                    >
+                      {undoingId === mark.id ? '…' : 'Undo'}
+                    </button>
+                  </div>
+                ))}
+              </details>
+            )}
+          </div>
+
           {targets.length > 0 && (
             <div style={{ marginBottom: '0.6rem', padding: '0.45rem 0.6rem', borderRadius: 6, background: 'var(--bg-secondary)' }}>
               <div className="text-xs font-semibold" style={{ color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
@@ -529,6 +806,15 @@ export default function DevyPool({ leagueId }) {
                   <span className={`pos-${p.position}`} style={{ fontWeight: 700, marginRight: '0.3rem' }}>{p.position}</span>
                   <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{p.name}</span>
                   {p.college && <span className="text-muted"> · {p.college}</span>}
+                  <button
+                    type="button"
+                    onClick={() => handleMarkTaken(p)}
+                    disabled={markingKey === takenKey(p)}
+                    title="Mark this player as taken in this league (can be undone)"
+                    style={{ marginLeft: '0.4rem', fontSize: '0.62rem', border: 'none', borderRadius: 4, padding: '0.1rem 0.4rem', cursor: 'pointer', background: 'var(--bg-primary)', color: 'var(--text-secondary)', fontWeight: 600 }}
+                  >
+                    {markingKey === takenKey(p) ? '…' : 'Taken'}
+                  </button>
                   <div className="text-muted" style={{ fontSize: '0.64rem', marginLeft: '1rem' }}>
                     {(p.targetReasons || []).join(' · ')}
                   </div>
@@ -561,6 +847,8 @@ export default function DevyPool({ leagueId }) {
                 showOwner={false}
                 onReportDrafted={handleReportDrafted}
                 reporting={reportingKey === reportKeyForPlayer(p)}
+                onMarkTaken={handleMarkTaken}
+                marking={markingKey === takenKey(p)}
                 selectable={selectionMode}
                 selected={isSelected(p)}
                 onToggleSelect={toggleSelectPlayer}
