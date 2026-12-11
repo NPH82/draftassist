@@ -37,6 +37,7 @@ const leagueSchema = new mongoose.Schema({
   isSuperFlex: Boolean,
   isPpr: Boolean,
   devyEnabled: { type: Boolean, default: false },
+  devyEnabledByUser: { type: Boolean, default: false }, // true once the user flips the Devy toggle
   idpEnabled: { type: Boolean, default: false },
 
   // Draft

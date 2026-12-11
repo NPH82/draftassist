@@ -52,6 +52,7 @@ const {
 const sleeperPrivateApi = require('../services/sleeperPrivateApi');
 const User = require('../models/User');
 const devyMasterBoard = require('../services/devyMasterBoard');
+const { inferDevyEnabled: detectDevyLeague } = require('../utils/devyLeagueDetection');
 
 const KTC_TO_FP = 68 / 9500;
 const SKILL_POSITIONS = new Set(['QB', 'RB', 'WR', 'TE']);
@@ -232,14 +233,7 @@ function isActiveLeagueStatus(status) {
 }
 
 function inferDevyEnabled(league, existingLeague = null) {
-  if (typeof existingLeague?.devyEnabled === 'boolean') return existingLeague.devyEnabled;
-
-  const text = [league?.name, ...(league?.roster_positions || league?.rosterPositions || [])]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase();
-
-  return /devy|campus|c2c/.test(text);
+  return detectDevyLeague(league, existingLeague, devyMasterBoard.getLeagueSheets());
 }
 
 function inferIdpEnabled(rosterPositions = [], existingLeague = null) {
@@ -557,7 +551,7 @@ router.get('/', requireAuth, async (req, res) => {
     // automatically so league cards can show complete roster context.
     const includeRosters = includeRostersRequested || sleeperLeagues.length <= 24;
     const existingLeagues = await League.find({ sleeperId: { $in: sleeperLeagues.map((league) => league.league_id).filter(Boolean) } })
-      .select('sleeperId devyEnabled idpEnabled')
+      .select('sleeperId devyEnabled devyEnabledByUser idpEnabled')
       .lean();
     const existingLeagueById = Object.fromEntries(existingLeagues.map((league) => [league.sleeperId, league]));
 
@@ -732,7 +726,10 @@ router.post('/:leagueId/preferences', requireAuth, async (req, res) => {
     const { leagueId } = req.params;
     const updates = {};
 
-    if (typeof req.body?.devyEnabled === 'boolean') updates.devyEnabled = req.body.devyEnabled;
+    if (typeof req.body?.devyEnabled === 'boolean') {
+      updates.devyEnabled = req.body.devyEnabled;
+      updates.devyEnabledByUser = true; // keep the user's choice over auto-detection
+    }
     if (typeof req.body?.idpEnabled === 'boolean') updates.idpEnabled = req.body.idpEnabled;
 
     if (Object.keys(updates).length === 0) {
