@@ -49,7 +49,8 @@ function parseDevyCandidateFragment(fragment) {
     positionHint = tokens[posIdx].toUpperCase();
     if (posIdx === 0 && tokens.length >= 2) {
       nameTokens = tokens.slice(1);
-    } else if (posIdx >= 2) {
+    } else if (posIdx >= 1) {
+      // "Caleb Hawkins RB Oklahoma State" -> "Caleb Hawkins"; "Hawkins RB OkSt" -> "Hawkins".
       nameTokens = tokens.slice(0, posIdx);
     }
   }

@@ -14,6 +14,8 @@ const {
   computeDevyNeeds,
   devyBaseValue,
   rankDevyTargets,
+  buildOwnedDevyIndex,
+  isOwnedDevyPlayer,
 } = require('../src/utils/devyTargeting');
 
 const board = [
@@ -150,4 +152,50 @@ test('rankDevyTargets weights value by positional need and explains why', () => 
     { name: 'B', position: 'TE', masterBoardValue: 50 },
   ], {});
   assert.equal(tie.length, 2);
+});
+
+test('owned guard: players listed as drafted in the league are never recommended', () => {
+  // The Last Devy (1.13): these three were drafted by other managers but were
+  // missing from an older copy of the sheet and still showed as targets.
+  const owned = buildOwnedDevyIndex([
+    { name: 'Caleb Hawkins', position: 'RB' },
+    { name: 'Nate Sheppard', position: 'RB' },
+    { name: 'Vernell Brown III', position: 'WR' },
+  ]);
+  const available = [
+    { name: 'Caleb Hawkins', position: 'RB', masterBoardValue: 86, masterBoardRank: 11 },
+    { name: 'Nate Sheppard', position: 'RB', masterBoardValue: 84, masterBoardRank: 13 },
+    { name: 'Vernell Brown', position: 'WR', masterBoardValue: 81, masterBoardRank: 15 },
+    { name: 'Bear Bachmeier', position: 'QB', masterBoardValue: 79, masterBoardRank: 17 },
+  ];
+  const pool = available.filter((row) => !isOwnedDevyPlayer(row, owned));
+  const targets = rankDevyTargets(pool, { QB: 2, RB: 3, WR: 3, TE: 1 }, { limit: 5 });
+  assert.deepEqual(targets.map((t) => t.name), ['Bear Bachmeier']);
+});
+
+test('owned guard: matches typos, suffixes and nicknames at the same position', () => {
+  const owned = buildOwnedDevyIndex([
+    { name: 'Nate Shepard', position: 'RB' },
+    { name: 'Jamie Ffrench', position: 'WR' },
+    'Ezavier (EJ) Crowell',
+  ]);
+  assert.equal(isOwnedDevyPlayer({ name: 'Nate Sheppard', position: 'RB' }, owned), true);
+  assert.equal(isOwnedDevyPlayer({ name: 'Jaime Ffrench Jr.', position: 'WR' }, owned), true);
+  assert.equal(isOwnedDevyPlayer({ name: 'Ezavier Crowell', position: 'RB' }, owned), true);
+  // A near-identical name at another position is a different player.
+  assert.equal(isOwnedDevyPlayer({ name: 'Nate Shepard', position: 'TE' }, owned), true); // exact name still owned
+  assert.equal(isOwnedDevyPlayer({ name: 'Nate Sheppard', position: 'TE' }, owned), false);
+  assert.equal(isOwnedDevyPlayer({ name: 'Bear Bachmeier', position: 'QB' }, owned), false);
+});
+
+test('owned guard: surname-only notes exclude that surname at that position only', () => {
+  const owned = buildOwnedDevyIndex([{ name: 'Hawkins', position: 'RB' }, { name: 'Smith', position: 'WR/IDP' }]);
+  assert.equal(isOwnedDevyPlayer({ name: 'Caleb Hawkins', position: 'RB' }, owned), true);
+  assert.equal(isOwnedDevyPlayer({ name: 'Caleb Hawkins', position: 'WR' }, owned), false);
+  assert.equal(isOwnedDevyPlayer({ name: 'Jeremiah Smith', position: 'WR' }, owned), true);
+  assert.equal(isOwnedDevyPlayer(null, owned), false);
+  assert.equal(isOwnedDevyPlayer({ name: '' }, owned), false);
+  assert.equal(isOwnedDevyPlayer({ name: 'Caleb Hawkins', position: 'RB' }, null), false);
+  assert.equal(buildOwnedDevyIndex(null).exact.size, 0);
+  assert.equal(buildOwnedDevyIndex([{ name: '' }, null]).exact.size, 0);
 });

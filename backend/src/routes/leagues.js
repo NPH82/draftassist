@@ -38,6 +38,8 @@ const {
   summarizeLeagueSheet,
   computeDevyNeeds,
   rankDevyTargets,
+  buildOwnedDevyIndex,
+  isOwnedDevyPlayer,
 } = require('../utils/devyTargeting');
 const devyMasterBoard = require('../services/devyMasterBoard');
 
@@ -2000,7 +2002,23 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
       }
     }
 
+    // Last guard: every devy name known to be owned in this league, from any source.
+    // An owned prospect must never show as available or as a target, even when the
+    // DB record's name differs slightly from the note, pick or sheet spelling.
+    const ownedDevyIndex = buildOwnedDevyIndex([
+      ...((leagueSheet && leagueSheet.players) || []).map((row) => ({ name: row.name, position: row.position })),
+      ...sheetSummary.resolved.map((row) => ({ name: row.boardName })),
+      ...rosterList.map((row) => ({ name: row.name, position: row.position })),
+      ...noteDerivedDevyEntries.map((entry) => ({ name: entry.candidateName, position: entry.positionHint })),
+      ...[...draftedPlayerNames].map((name) => ({ name })),
+    ]);
+    const ownedFilteredOut = [];
     const availablePool = [...availableBestByKey.values()]
+      .filter((row) => {
+        if (!isOwnedDevyPlayer(row, ownedDevyIndex)) return true;
+        ownedFilteredOut.push(row.name);
+        return false;
+      })
       .sort((a, b) => {
         // The curated master board leads; prospects it does not cover follow in sheet/KTC order.
         const aMaster = Number.isFinite(a.masterBoardRank) ? a.masterBoardRank : null;
@@ -2410,6 +2428,7 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
         available: availablePool.length,
         availableRookies: availableRookies.length,
         targets: targets.length,
+        ownedFilteredOut: ownedFilteredOut.length,
       },
     });
   } catch (err) {
