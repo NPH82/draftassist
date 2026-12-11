@@ -79,6 +79,7 @@ A web-based dynasty fantasy football draft assistant that integrates with Sleepe
 - **Docs-update rule enforced locally**: a new pre-commit hook now blocks commits when app code changes without staged updates to `spec.md` and/or `SETUP.md`; pre-push also runs `docs:check` to block outgoing pushes that violate the docs rule across commit range
 - **Coverage directories gitignored**: `backend/coverage/` and `frontend/coverage/` are now excluded from version control; test-run artifacts are regenerated on each `npm test` run and do not need to be tracked
 - **December 2026 security dependency refresh**: `npm audit fix` across root, `backend/` and `frontend/` lockfiles (mongoose 9.13.4 / mongodb 7.9.1, axios 1.22.0, vite 6.4.6 and transitive packages); `nodemailer` `^9.0.3` → `^10.6.6` (v10's only breaking change is Node >= 20) and `react-router-dom` `^6.28.0` → `^7.18.7` (same `BrowserRouter`/`Routes`/hooks API) to clear the remaining high advisories. Remaining moderates have no non-breaking fix: `css-what` via `cheerio`, and `glob`/`minimatch` via dev-only `c8` and `vite-plugin-pwa`
+- **API root redirects to the web app**: `GET /` on the Render backend now redirects to `FRONTEND_URL` (falls back to a short JSON note when unset), so opening the backend URL in a browser no longer shows a bare `{"error":"Not found"}`; `/health`, `/api/*` and the 404 for other paths are unchanged
 
 ---
 
