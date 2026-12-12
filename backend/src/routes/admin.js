@@ -27,6 +27,20 @@ router.post('/refresh/rankings', adminGate, async (req, res) => {
   }
 });
 
+// POST /api/admin/refresh/trade-values -- check FantasyPros and DynastyProcess for a newer chart now
+router.post('/refresh/trade-values', adminGate, async (req, res) => {
+  try {
+    const { refreshTradeValues } = require('../services/tradeValueService');
+    console.log('[Admin] Manual trade value refresh triggered');
+    refreshTradeValues({ force: true })
+      .then(results => console.log('[Admin] Trade value refresh complete', JSON.stringify(results)))
+      .catch(err => console.error('[Admin] Trade value refresh error', err));
+    res.json({ ok: true, message: 'Trade value refresh started -- the chart month will update within a minute' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // POST /api/admin/refresh/depth-charts -- trigger weekly depth chart scrape now
 router.post('/refresh/depth-charts', adminGate, async (req, res) => {
   try {

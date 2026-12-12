@@ -3,6 +3,7 @@ import Layout from '../components/Layout/Layout';
 import WinWindowBadge from '../components/WinWindow/WinWindowBadge';
 import { getTradeHubSuggestions } from '../services/api';
 import { useApp } from '../context/AppContext';
+import { valueSourceHeadline, valueSourceWarnings, assetValueDetail, tradeDifferenceNotes } from '../utils/tradeValueDisplay';
 
 export default function TradeHub() {
   const { leagues } = useApp();
@@ -44,6 +45,8 @@ export default function TradeHub() {
           ))}
         </div>
 
+        {!loading && <ValueSourcesBanner meta={suggestions?.valueSources} />}
+
         {loading && <div className="text-secondary text-sm">Loading trade suggestions...</div>}
 
         {!loading && visible.length === 0 && (
@@ -54,7 +57,10 @@ export default function TradeHub() {
 
         {visible.map(group => (
           <section key={group.leagueId}>
-            <h2 className="font-semibold" style={{ marginBottom: '0.75rem' }}>{group.leagueName}</h2>
+            <h2 className="font-semibold" style={{ marginBottom: group.valueSettings ? '0.2rem' : '0.75rem' }}>{group.leagueName}</h2>
+            {group.valueSettings && (
+              <div className="text-xs text-muted" style={{ marginBottom: '0.75rem' }}>Values for {group.valueSettings}</div>
+            )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {(group.trades || []).map((t, i) => (
                 <TradeSuggestionCard key={i} trade={t} />
@@ -67,8 +73,39 @@ export default function TradeHub() {
   );
 }
 
+function ValueSourcesBanner({ meta }) {
+  if (!meta) return null;
+  const warnings = valueSourceWarnings(meta);
+  return (
+    <div className="card text-xs text-secondary" style={{ padding: '0.6rem 0.8rem' }}>
+      <div className="font-semibold" style={{ color: 'var(--text-primary)' }}>{valueSourceHeadline(meta)}</div>
+      <div style={{ marginTop: '0.2rem' }}>
+        {meta.dynastyprocess?.label && <>DynastyProcess: {meta.dynastyprocess.label} · </>}
+        Check a deal on{' '}
+        {meta.ktc?.calculatorUrl && <a href={meta.ktc.calculatorUrl} target="_blank" rel="noopener noreferrer">KTC</a>}
+        {meta.ktc?.calculatorUrl && meta.dynastyProcessCalculatorUrl && ' or '}
+        {meta.dynastyProcessCalculatorUrl && <a href={meta.dynastyProcessCalculatorUrl} target="_blank" rel="noopener noreferrer">DynastyProcess</a>}
+      </div>
+      {warnings.map((w, i) => (
+        <div key={i} className="text-yellow" style={{ marginTop: '0.2rem' }}>{w}</div>
+      ))}
+    </div>
+  );
+}
+
+function AssetLine({ asset }) {
+  const detail = assetValueDetail(asset);
+  return (
+    <div>
+      {asset.label}
+      {detail.line && <span className="text-muted"> · {detail.line}</span>}
+    </div>
+  );
+}
+
 function TradeSuggestionCard({ trade }) {
   const [expanded, setExpanded] = useState(false);
+  const differences = tradeDifferenceNotes(trade);
 
   return (
     <div className="card">
@@ -89,6 +126,10 @@ function TradeSuggestionCard({ trade }) {
         </div>
       </div>
 
+      {differences.map((note, i) => (
+        <div key={i} className="text-xs text-yellow" style={{ marginTop: '0.35rem' }}>Sites disagree: {note}</div>
+      ))}
+
       {expanded && (
         <div style={{ marginTop: '0.75rem', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
           {/* Target manager */}
@@ -101,7 +142,7 @@ function TradeSuggestionCard({ trade }) {
             )}
             <div className="text-xs" style={{ marginTop: '0.35rem' }}>
               {(trade.targetAssets || []).map((a, i) => (
-                <div key={i}>{a.label}</div>
+                <AssetLine key={i} asset={a} />
               ))}
             </div>
           </div>
@@ -111,7 +152,7 @@ function TradeSuggestionCard({ trade }) {
             <div className="text-xs font-semibold text-muted" style={{ marginBottom: '0.3rem' }}>You Give</div>
             <div className="text-xs">
               {(trade.yourAssets || []).map((a, i) => (
-                <div key={i}>{a.label}</div>
+                <AssetLine key={i} asset={a} />
               ))}
             </div>
           </div>

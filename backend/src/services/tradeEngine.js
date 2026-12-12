@@ -5,6 +5,7 @@
  */
 
 const ManagerProfile = require('../models/ManagerProfile');
+const { resolvePlayerValues, resolvePickValue, futurePickOptions } = require('../utils/tradeValueSources');
 
 const VALUE_GAP_THRESHOLD = 500; // KTC points gap to flag an opportunity
 
@@ -42,7 +43,8 @@ function assessTradeFairness(giving, receiving) {
  * @param {object[]} params.ourPlayers   - Players on our roster (for package building)
  * @returns {object[]} array of trade suggestions sorted by acceptance probability
  */
-async function suggestTradeUp({ targetPlayer, ourPickNumber, targetPicksAt, allRosters, playerMap, userId, ourPlayers = [], teams = 12 }) {
+async function suggestTradeUp({ targetPlayer, ourPickNumber, targetPicksAt, allRosters, playerMap, userId, ourPlayers = [], teams = 12, valueContext = null }) {
+  const vc = valueContext;
   const suggestions = [];
 
   for (const roster of allRosters) {
@@ -59,11 +61,12 @@ async function suggestTradeUp({ targetPlayer, ourPickNumber, targetPicksAt, allR
       ourPlayers,
       theirPositionalNeed: posNeed,
       teams,
+      valueContext: vc,
     });
 
     const ensuredPackages = (packages && packages.length > 0)
       ? packages
-      : [fallbackTradeUpPackage({ ourPickNumber, theirPickNumber: theirNextPick, teams })];
+      : [fallbackTradeUpPackage({ ourPickNumber, theirPickNumber: theirNextPick, teams, valueContext: vc })];
 
     suggestions.push({
       type: 'trade-up',
@@ -71,8 +74,8 @@ async function suggestTradeUp({ targetPlayer, ourPickNumber, targetPicksAt, allR
       targetPlayer,
       packages: ensuredPackages,
       pickComparison: {
-        ourPick:    { overall: ourPickNumber,  label: formatPick(ourPickNumber, teams),  fpValue: ourPickValue,  ktcValue: pickKtcValue(ourPickNumber) },
-        theirPick:  { overall: theirNextPick,  label: formatPick(theirNextPick, teams),  fpValue: theirPickValue, ktcValue: pickKtcValue(theirNextPick) },
+        ourPick:    { overall: ourPickNumber,  label: formatPick(ourPickNumber, teams),  fpValue: ourPickValue,  ktcValue: Math.round(ourPickValue * FP_TO_KTC) },
+        theirPick:  { overall: theirNextPick,  label: formatPick(theirNextPick, teams),  fpValue: theirPickValue, ktcValue: Math.round(theirPickValue * FP_TO_KTC) },
         rawGap,
         neededToAdd,
         theirPositionalNeed: posNeed,
@@ -89,7 +92,8 @@ async function suggestTradeUp({ targetPlayer, ourPickNumber, targetPicksAt, allR
  * last safe pick for the target player.  Trading back lets us drop a few spots,
  * still land the target, and keep extra capital.
  */
-async function suggestTradeDown({ targetPlayer, ourPickNumber, availableUntilPick, allRosters, userId, playerMap = {}, ourPositionalNeed = 'WR', teams = 12 }) {
+async function suggestTradeDown({ targetPlayer, ourPickNumber, availableUntilPick, allRosters, userId, playerMap = {}, ourPositionalNeed = 'WR', teams = 12, valueContext = null }) {
+  const vc = valueContext;
   const suggestions = [];
 
   // Build a single id→ownerId map for this roster set so each player ID is
@@ -113,7 +117,7 @@ async function suggestTradeDown({ targetPlayer, ourPickNumber, availableUntilPic
     const theirTradablePlayers = [...new Set([...(roster.allPlayerIds || []), ...(roster.playerIds || [])])]
       .filter(id => idToOwner.get(id) === roster.ownerId)
       .map(id => playerMap[id])
-      .filter(p => p && p.name && ((p.ktcValue || 0) > 0 || (p.fantasyProsValue || 0) > 0));
+      .filter(p => p && p.name && playerFpValue(p, vc) > 0);
 
     const { packages, ourPickValue, theirPickValue, rawSurplus, requestBack } = buildTradeDownPackages({
       ourPickNumber,
@@ -121,11 +125,12 @@ async function suggestTradeDown({ targetPlayer, ourPickNumber, availableUntilPic
       ourPositionalNeed,
       theirPlayers: theirTradablePlayers,
       teams,
+      valueContext: vc,
     });
 
     const ensuredPackages = (packages && packages.length > 0)
       ? packages
-      : [fallbackTradeDownPackage({ ourPickNumber, theirPickNumber: theirNextPick, teams })];
+      : [fallbackTradeDownPackage({ ourPickNumber, theirPickNumber: theirNextPick, teams, valueContext: vc })];
 
     suggestions.push({
       type: 'trade-down',
@@ -133,8 +138,8 @@ async function suggestTradeDown({ targetPlayer, ourPickNumber, availableUntilPic
       targetPlayer,
       packages: ensuredPackages,
       pickComparison: {
-        ourPick:   { overall: ourPickNumber,  label: formatPick(ourPickNumber, teams),  fpValue: ourPickValue,  ktcValue: pickKtcValue(ourPickNumber) },
-        theirPick: { overall: theirNextPick,  label: formatPick(theirNextPick, teams),  fpValue: theirPickValue, ktcValue: pickKtcValue(theirNextPick) },
+        ourPick:   { overall: ourPickNumber,  label: formatPick(ourPickNumber, teams),  fpValue: ourPickValue,  ktcValue: Math.round(ourPickValue * FP_TO_KTC) },
+        theirPick: { overall: theirNextPick,  label: formatPick(theirNextPick, teams),  fpValue: theirPickValue, ktcValue: Math.round(theirPickValue * FP_TO_KTC) },
         rawSurplus,
         requestBack,
       },
@@ -162,7 +167,7 @@ async function suggestTradeDown({ targetPlayer, ourPickNumber, availableUntilPic
       const theirTradablePlayers = [...new Set([...(roster.allPlayerIds || []), ...(roster.playerIds || [])])]
         .filter(id => idToOwner.get(id) === roster.ownerId)
         .map(id => playerMap[id])
-        .filter(p => p && p.name && ((p.ktcValue || 0) > 0 || (p.fantasyProsValue || 0) > 0));
+        .filter(p => p && p.name && playerFpValue(p, vc) > 0);
 
       const { packages, ourPickValue, theirPickValue, rawSurplus, requestBack } = buildTradeDownPackages({
         ourPickNumber,
@@ -170,11 +175,12 @@ async function suggestTradeDown({ targetPlayer, ourPickNumber, availableUntilPic
         ourPositionalNeed,
         theirPlayers: theirTradablePlayers,
         teams,
+        valueContext: vc,
       });
 
       const ensuredPackages = (packages && packages.length > 0)
         ? packages
-        : [fallbackTradeDownPackage({ ourPickNumber, theirPickNumber: theirNextPick, teams })];
+        : [fallbackTradeDownPackage({ ourPickNumber, theirPickNumber: theirNextPick, teams, valueContext: vc })];
 
       suggestions.push({
         type: 'trade-down',
@@ -182,8 +188,8 @@ async function suggestTradeDown({ targetPlayer, ourPickNumber, availableUntilPic
         targetPlayer,
         packages: ensuredPackages,
         pickComparison: {
-          ourPick:   { overall: ourPickNumber,  label: formatPick(ourPickNumber, teams),  fpValue: ourPickValue,  ktcValue: pickKtcValue(ourPickNumber) },
-          theirPick: { overall: theirNextPick,  label: formatPick(theirNextPick, teams),  fpValue: theirPickValue, ktcValue: pickKtcValue(theirNextPick) },
+          ourPick:   { overall: ourPickNumber,  label: formatPick(ourPickNumber, teams),  fpValue: ourPickValue,  ktcValue: Math.round(ourPickValue * FP_TO_KTC) },
+          theirPick: { overall: theirNextPick,  label: formatPick(theirNextPick, teams),  fpValue: theirPickValue, ktcValue: Math.round(theirPickValue * FP_TO_KTC) },
           rawSurplus,
           requestBack,
         },
@@ -211,7 +217,14 @@ async function suggestTradeDown({ targetPlayer, ourPickNumber, availableUntilPic
  * All packages use this scale so player FP values (e.g. Braelon Allen = 21)
  * are directly comparable.
  */
-function fpPickValue(overallPick) {
+function fpPickValue(overallPick, teams = 12, valueContext = null) {
+  const fromChart = resolvePickValue(valueContext, overallPick, teams);
+  if (fromChart > 0) return fromChart;
+  return builtInPickValue(overallPick);
+}
+
+// Built-in fallback curve (April 2026 chart), used when no live chart is loaded.
+function builtInPickValue(overallPick) {
   const perPick = [
     68, 63, 58, 54, 50, 46,  // 1.01 – 1.06
     42, 39, 36, 33, 30, 28,  // 1.07 – 1.12
@@ -243,8 +256,25 @@ const FP_TO_KTC = 9500 / 68;  // multiply FP to get KTC scale
  * When both sources are present, consensus = weighted average (FP 55%, KTC→FP 45%).
  * When only one is present, that source is used directly.
  */
-function playerTradeValues(player) {
+function playerTradeValues(player, valueContext = null) {
   if (!player) return { fpValue: 0, ktcValue: 0, consensus: 0 };
+  if (valueContext) {
+    // Live chart values for this league's format (FantasyPros first, then
+    // DynastyProcess converted to the FantasyPros scale).
+    const resolved = resolvePlayerValues(player, valueContext);
+    if (resolved.primary > 0) {
+      const ktcLive = Number(player.ktcValue || 0);
+      return {
+        fpValue: resolved.primary,
+        ktcValue: ktcLive,
+        fpFromKtc: ktcLive > 0 ? Math.max(1, Math.round(ktcLive * KTC_TO_FP)) : 0,
+        consensus: resolved.primary,
+        valueSource: resolved.primarySource,
+        siteValues: resolved.raw,
+        comparison: resolved.comparison,
+      };
+    }
+  }
   const fp  = Number(player.fantasyProsValue || 0);
   const ktc = Number(player.ktcValue || 0);
   const ktcAsFp = ktc > 0 ? Math.max(1, Math.round(ktc * KTC_TO_FP)) : 0;
@@ -267,20 +297,21 @@ function playerTradeValues(player) {
 }
 
 // Convenience: just the consensus FP-scale value (used for sorting/thresholds)
-function playerFpValue(player) {
-  return playerTradeValues(player).consensus;
+function playerFpValue(player, valueContext = null) {
+  return playerTradeValues(player, valueContext).consensus;
 }
 
-// Convenience: pick value also expressed in KTC scale for display
-function pickKtcValue(overallPick) {
-  return Math.round(fpPickValue(overallPick) * FP_TO_KTC);
-}
 
 /**
  * Pick the best future pick asset to bridge a gap of `targetFpValue` FP points.
  * Returns { label, fpValue }.
  */
-function futurePickForGap(targetFpValue) {
+function futurePickForGap(targetFpValue, valueContext = null) {
+  const options = futurePickOptions(valueContext);
+  if (options.length > 0) {
+    // options are sorted by value, lowest first
+    return options.find(o => o.fpValue >= targetFpValue) || options[options.length - 1];
+  }
   if (targetFpValue >= 55) return { label: '2027 1st (Top-3)', fpValue: 58 };
   if (targetFpValue >= 42) return { label: '2027 1st (Early)', fpValue: 46 };
   if (targetFpValue >= 28) return { label: '2027 1st (Mid)',   fpValue: 33 };
@@ -292,39 +323,41 @@ function futurePickForGap(targetFpValue) {
   return                          { label: '2027 4th Round',   fpValue:  3 };
 }
 
-function fallbackTradeUpPackage({ ourPickNumber, theirPickNumber, teams = 12 }) {
-  const ourFp = fpPickValue(ourPickNumber);
-  const theirFp = fpPickValue(theirPickNumber);
+function fallbackTradeUpPackage({ ourPickNumber, theirPickNumber, teams = 12, valueContext = null }) {
+  const ourFp = fpPickValue(ourPickNumber, teams, valueContext);
+  const theirFp = fpPickValue(theirPickNumber, teams, valueContext);
+  const sweetener = futurePickForGap(12, valueContext);
   return {
-    label: `${formatPick(ourPickNumber, teams)} + 2027 2nd (Mid)`,
+    label: `${formatPick(ourPickNumber, teams)} + ${sweetener.label}`,
     giving: [
-      { type: 'pick', label: formatPick(ourPickNumber, teams), fpValue: ourFp, ktcValue: pickKtcValue(ourPickNumber) },
-      { type: 'pick', label: '2027 2nd (Mid)', fpValue: 12, ktcValue: Math.round(12 * FP_TO_KTC) },
+      { type: 'pick', label: formatPick(ourPickNumber, teams), fpValue: ourFp, ktcValue: Math.round(ourFp * FP_TO_KTC) },
+      { type: 'pick', label: sweetener.label, fpValue: sweetener.fpValue, ktcValue: Math.round(sweetener.fpValue * FP_TO_KTC) },
     ],
     receiving: [
-      { type: 'pick', label: formatPick(theirPickNumber, teams), fpValue: theirFp, ktcValue: pickKtcValue(theirPickNumber) },
+      { type: 'pick', label: formatPick(theirPickNumber, teams), fpValue: theirFp, ktcValue: Math.round(theirFp * FP_TO_KTC) },
     ],
-    giveTotal: ourFp + 12,
+    giveTotal: ourFp + sweetener.fpValue,
     receiveTotal: theirFp,
     fallback: true,
     notes: 'Fallback package: pick swap plus a future 2nd when no custom package could be generated.',
   };
 }
 
-function fallbackTradeDownPackage({ ourPickNumber, theirPickNumber, teams = 12 }) {
-  const ourFp = fpPickValue(ourPickNumber);
-  const theirFp = fpPickValue(theirPickNumber);
+function fallbackTradeDownPackage({ ourPickNumber, theirPickNumber, teams = 12, valueContext = null }) {
+  const ourFp = fpPickValue(ourPickNumber, teams, valueContext);
+  const theirFp = fpPickValue(theirPickNumber, teams, valueContext);
+  const back = futurePickForGap(4, valueContext);
   return {
-    label: `${formatPick(ourPickNumber, teams)} -> ${formatPick(theirPickNumber, teams)} + 2027 3rd Round`,
+    label: `${formatPick(ourPickNumber, teams)} -> ${formatPick(theirPickNumber, teams)} + ${back.label}`,
     giving: [
-      { type: 'pick', label: formatPick(ourPickNumber, teams), fpValue: ourFp, ktcValue: pickKtcValue(ourPickNumber) },
+      { type: 'pick', label: formatPick(ourPickNumber, teams), fpValue: ourFp, ktcValue: Math.round(ourFp * FP_TO_KTC) },
     ],
     receiving: [
-      { type: 'pick', label: formatPick(theirPickNumber, teams), fpValue: theirFp, ktcValue: pickKtcValue(theirPickNumber) },
-      { type: 'pick', label: '2027 3rd Round', fpValue: 5, ktcValue: Math.round(5 * FP_TO_KTC) },
+      { type: 'pick', label: formatPick(theirPickNumber, teams), fpValue: theirFp, ktcValue: Math.round(theirFp * FP_TO_KTC) },
+      { type: 'pick', label: back.label, fpValue: back.fpValue, ktcValue: Math.round(back.fpValue * FP_TO_KTC) },
     ],
     giveTotal: ourFp,
-    receiveTotal: theirFp + 5,
+    receiveTotal: theirFp + back.fpValue,
     fallback: true,
     notes: 'Fallback package: small capital return when no custom package could be generated.',
   };
@@ -337,10 +370,11 @@ function fallbackTradeDownPackage({ ourPickNumber, theirPickNumber, teams = 12 }
  * Player candidates are sorted by positional fit first, then closest value to the gap.
  * All values are in FP scale (e.g. 1.01 = 68 FP).
  */
-function buildTradeUpPackages({ ourPickNumber, theirPickNumber, ourPlayers = [], theirPositionalNeed, teams = 12 }) {
+function buildTradeUpPackages({ ourPickNumber, theirPickNumber, ourPlayers = [], theirPositionalNeed, teams = 12, valueContext = null }) {
+  const vc = valueContext;
   const OVERPAY = 1.10;  // 10% premium to make the offer attractive
-  const ourFp   = fpPickValue(ourPickNumber);
-  const theirFp = fpPickValue(theirPickNumber);
+  const ourFp   = fpPickValue(ourPickNumber, teams, vc);
+  const theirFp = fpPickValue(theirPickNumber, teams, vc);
   const rawGap      = theirFp - ourFp;  // positive = their pick is more valuable
   // Always require adding something — even near-even swaps need a sweetener when moving up.
   const neededToAdd = Math.max(rawGap * OVERPAY, ourFp * 0.08);
@@ -350,7 +384,7 @@ function buildTradeUpPackages({ ourPickNumber, theirPickNumber, ourPlayers = [],
   // Rank tradeable players: positional fit first, then closest value to neededToAdd.
   // No strict range filter — we want real players to always appear.
   const withValues = ourPlayers
-    .map(p => ({ ...p, fpVal: playerFpValue(p) }))
+    .map(p => ({ ...p, fpVal: playerFpValue(p, vc) }))
     .filter(p => p.fpVal > 0)
     .sort((a, b) => {
       const aPosMatch = a.position === theirPositionalNeed ? 1 : 0;
@@ -371,18 +405,19 @@ function buildTradeUpPackages({ ourPickNumber, theirPickNumber, ourPlayers = [],
     if (seenPlayers.has(candidate.name)) continue;
     if (packages.length >= 2) break;
     seenPlayers.add(candidate.name);
-    const tv = playerTradeValues(candidate);
+    const tv = playerTradeValues(candidate, vc);
     const giveTotal  = ourFp + candidate.fpVal;
     const overpayPct = theirFp > 0 ? Math.round(((giveTotal - theirFp) / theirFp) * 100) : 0;
     const isPosFit   = candidate.position === theirPositionalNeed;
     packages.push({
       label: `${formatPick(ourPickNumber, teams)} + ${candidate.name}`,
       giving: [
-        { type: 'pick',   label: formatPick(ourPickNumber, teams), fpValue: ourFp, ktcValue: pickKtcValue(ourPickNumber) },
+        { type: 'pick',   label: formatPick(ourPickNumber, teams), fpValue: ourFp, ktcValue: Math.round(ourFp * FP_TO_KTC) },
         { type: 'player', label: candidate.name, position: candidate.position,
-          fpValue: tv.fpValue, ktcValue: tv.ktcValue, fpFromKtc: tv.fpFromKtc, consensus: tv.consensus },
+          fpValue: tv.fpValue, ktcValue: tv.ktcValue, fpFromKtc: tv.fpFromKtc, consensus: tv.consensus,
+          valueSource: tv.valueSource || null, siteValues: tv.siteValues || null, comparison: tv.comparison || null },
       ],
-      receiving: [{ type: 'pick', label: formatPick(theirPickNumber, teams), fpValue: theirFp, ktcValue: pickKtcValue(theirPickNumber) }],
+      receiving: [{ type: 'pick', label: formatPick(theirPickNumber, teams), fpValue: theirFp, ktcValue: Math.round(theirFp * FP_TO_KTC) }],
       giveTotal,
       receiveTotal: theirFp,
       rawGap,
@@ -397,16 +432,16 @@ function buildTradeUpPackages({ ourPickNumber, theirPickNumber, ourPlayers = [],
   }
 
   // Always add future-pick option (capital-only, no roster disruption)
-  const futurePick = futurePickForGap(neededToAdd);
+  const futurePick = futurePickForGap(neededToAdd, vc);
   const futureGiveTotal  = ourFp + futurePick.fpValue;
   const futureOverpayPct = theirFp > 0 ? Math.round(((futureGiveTotal - theirFp) / theirFp) * 100) : 0;
   packages.push({
     label: `${formatPick(ourPickNumber, teams)} + ${futurePick.label}`,
     giving: [
-      { type: 'pick', label: formatPick(ourPickNumber, teams), fpValue: ourFp, ktcValue: pickKtcValue(ourPickNumber) },
+      { type: 'pick', label: formatPick(ourPickNumber, teams), fpValue: ourFp, ktcValue: Math.round(ourFp * FP_TO_KTC) },
       { type: 'pick', label: futurePick.label, fpValue: futurePick.fpValue, ktcValue: Math.round(futurePick.fpValue * FP_TO_KTC) },
     ],
-    receiving: [{ type: 'pick', label: formatPick(theirPickNumber, teams), fpValue: theirFp, ktcValue: pickKtcValue(theirPickNumber) }],
+    receiving: [{ type: 'pick', label: formatPick(theirPickNumber, teams), fpValue: theirFp, ktcValue: Math.round(theirFp * FP_TO_KTC) }],
     giveTotal:    futureGiveTotal,
     receiveTotal: theirFp,
     rawGap,
@@ -427,10 +462,11 @@ function buildTradeUpPackages({ ourPickNumber, theirPickNumber, ourPlayers = [],
  *
  * @param {object[]} theirPlayers - The partner manager's tradeable players (for player-return option)
  */
-function buildTradeDownPackages({ ourPickNumber, theirPickNumber, ourPositionalNeed, theirPlayers = [], teams = 12 }) {
+function buildTradeDownPackages({ ourPickNumber, theirPickNumber, ourPositionalNeed, theirPlayers = [], teams = 12, valueContext = null }) {
+  const vc = valueContext;
   const UNDERPAY = 0.88;
-  const ourFp    = fpPickValue(ourPickNumber);
-  const theirFp  = fpPickValue(theirPickNumber);
+  const ourFp    = fpPickValue(ourPickNumber, teams, vc);
+  const theirFp  = fpPickValue(theirPickNumber, teams, vc);
   const rawSurplus  = ourFp - theirFp;
   const requestBack = Math.max(0, rawSurplus * UNDERPAY);
 
@@ -438,7 +474,7 @@ function buildTradeDownPackages({ ourPickNumber, theirPickNumber, ourPositionalN
 
   // Option A: Their pick + a player from their roster that fills our need (best fit)
   const theirTradeable = theirPlayers
-    .map(p => ({ ...p, fpVal: playerFpValue(p) }))
+    .map(p => ({ ...p, fpVal: playerFpValue(p, vc) }))
     .filter(p => p.fpVal > 0)
     .sort((a, b) => {
       const aFit = a.position === ourPositionalNeed ? 1 : 0;
@@ -454,16 +490,17 @@ function buildTradeDownPackages({ ourPickNumber, theirPickNumber, ourPositionalN
 
   if (theirTradeable.length > 0) {
     const candidate = theirTradeable[0];
-    const tv = playerTradeValues(candidate);
+    const tv = playerTradeValues(candidate, vc);
     const receiveTotal = theirFp + candidate.fpVal;
     const isPosFit = candidate.position === ourPositionalNeed;
     packages.push({
       label: `${formatPick(ourPickNumber, teams)} → ${formatPick(theirPickNumber, teams)} + ${candidate.name}`,
-      giving:    [{ type: 'pick', label: formatPick(ourPickNumber, teams), fpValue: ourFp, ktcValue: pickKtcValue(ourPickNumber) }],
+      giving:    [{ type: 'pick', label: formatPick(ourPickNumber, teams), fpValue: ourFp, ktcValue: Math.round(ourFp * FP_TO_KTC) }],
       receiving: [
-        { type: 'pick',   label: formatPick(theirPickNumber, teams), fpValue: theirFp, ktcValue: pickKtcValue(theirPickNumber) },
+        { type: 'pick',   label: formatPick(theirPickNumber, teams), fpValue: theirFp, ktcValue: Math.round(theirFp * FP_TO_KTC) },
         { type: 'player', label: candidate.name, position: candidate.position,
-          fpValue: tv.fpValue, ktcValue: tv.ktcValue, fpFromKtc: tv.fpFromKtc, consensus: tv.consensus },
+          fpValue: tv.fpValue, ktcValue: tv.ktcValue, fpFromKtc: tv.fpFromKtc, consensus: tv.consensus,
+          valueSource: tv.valueSource || null, siteValues: tv.siteValues || null, comparison: tv.comparison || null },
       ],
       giveTotal:    ourFp,
       receiveTotal,
@@ -478,12 +515,12 @@ function buildTradeDownPackages({ ourPickNumber, theirPickNumber, ourPositionalN
   }
 
   // Always add future-pick return option
-  const returnPick = futurePickForGap(requestBack);
+  const returnPick = futurePickForGap(requestBack, vc);
   packages.push({
     label: `${formatPick(ourPickNumber, teams)} → ${formatPick(theirPickNumber, teams)} + ${returnPick.label}`,
-    giving:    [{ type: 'pick', label: formatPick(ourPickNumber, teams), fpValue: ourFp, ktcValue: pickKtcValue(ourPickNumber) }],
+    giving:    [{ type: 'pick', label: formatPick(ourPickNumber, teams), fpValue: ourFp, ktcValue: Math.round(ourFp * FP_TO_KTC) }],
     receiving: [
-      { type: 'pick', label: formatPick(theirPickNumber, teams), fpValue: theirFp, ktcValue: pickKtcValue(theirPickNumber) },
+      { type: 'pick', label: formatPick(theirPickNumber, teams), fpValue: theirFp, ktcValue: Math.round(theirFp * FP_TO_KTC) },
       { type: 'pick', label: returnPick.label, fpValue: returnPick.fpValue, ktcValue: Math.round(returnPick.fpValue * FP_TO_KTC) },
     ],
     giveTotal:    ourFp,
@@ -575,4 +612,16 @@ function generateTradeHubSuggestions(userRosters, allLeagueRosters, playerMap) {
   return suggestions;
 }
 
-module.exports = { suggestTradeUp, suggestTradeDown, assessTradeFairness, generateTradeHubSuggestions, estimatePickValue, fpPickValue };
+module.exports = {
+  suggestTradeUp,
+  suggestTradeDown,
+  assessTradeFairness,
+  generateTradeHubSuggestions,
+  estimatePickValue,
+  fpPickValue,
+  builtInPickValue,
+  playerTradeValues,
+  futurePickForGap,
+  buildTradeUpPackages,
+  buildTradeDownPackages,
+};

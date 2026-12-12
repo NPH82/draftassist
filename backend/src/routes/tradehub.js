@@ -8,11 +8,20 @@ const router = express.Router();
 const { requireAuth } = require('../middleware/auth');
 const League = require('../models/League');
 const Player = require('../models/Player');
+const { resolvePlayerValues } = require('../utils/tradeValueSources');
+const { futurePickForGap } = require('../services/tradeEngine');
+const { getValueContext, getValueSourcesMeta } = require('../services/tradeValueService');
 
 const POSITION_TARGETS = { QB: 2, RB: 5, WR: 6, TE: 2 };
 
-function playerValue(p) {
+// Trade value on the FantasyPros scale for this league's format. Uses the latest
+// monthly chart (or DynastyProcess) when loaded; stored values otherwise.
+function playerValue(p, ctx = null) {
   if (!p) return 0;
+  if (ctx) {
+    const resolved = resolvePlayerValues(p, ctx);
+    if (resolved.primary > 0) return resolved.primary;
+  }
   if ((p.fantasyProsValue || 0) > 0) return p.fantasyProsValue;
   if ((p.ktcValue || 0) > 0) return Math.round(p.ktcValue / 140);
   return 0;
@@ -50,7 +59,29 @@ function fairnessFromValues(give, receive) {
   };
 }
 
-function pickSweetenerAsset(targetFp) {
+function playerAsset(p, ctx) {
+  const resolved = ctx ? resolvePlayerValues(p, ctx) : null;
+  return {
+    type: 'player',
+    label: `${p.name} (${p.position})`,
+    fpValue: playerValue(p, ctx),
+    valueSource: resolved?.primary > 0 ? resolved.primarySource : 'stored',
+    siteValues: resolved?.raw || {},
+    comparison: resolved?.comparison || null,
+  };
+}
+
+function valueNotesFor(assets = []) {
+  return assets
+    .filter(a => a.comparison && a.comparison.flagged)
+    .map(a => `${a.label.replace(/ \([A-Z]+\)$/, '')}: ${a.comparison.note}`);
+}
+
+function pickSweetenerAsset(targetFp, ctx = null) {
+  if (ctx && ctx.fpPicks && ctx.fpPicks.length > 1) {
+    const pick = futurePickForGap(targetFp, ctx);
+    return { type: 'pick', label: pick.label, fpValue: pick.fpValue, valueSource: 'fantasypros' };
+  }
   if (targetFp >= 25) return { type: 'pick', label: '2027 1st (est.)', fpValue: 26 };
   if (targetFp >= 18) return { type: 'pick', label: '2027 2nd (est.)', fpValue: 16 };
   return { type: 'pick', label: '2027 3rd (est.)', fpValue: 9 };
@@ -66,9 +97,12 @@ router.get('/', requireAuth, async (req, res) => {
     const playerMap = Object.fromEntries(allPlayers.map(p => [p.sleeperId, p]));
 
     const byLeague = allMyLeagues.map((league) => {
+      // Values follow this league's settings (superflex / TE premium / team count).
+      const ctx = getValueContext(league);
+      const pv = p => playerValue(p, ctx);
       const myRoster = (league.rosters || []).find(r => r.ownerId === sleeperId);
       if (!myRoster) {
-        return { leagueId: league.sleeperId, leagueName: league.name, trades: [] };
+        return { leagueId: league.sleeperId, leagueName: league.name, valueSettings: ctx.settings.label, trades: [] };
       }
 
       // Build an exact id→ownerId map for this league so each player ID maps to one owner only.
@@ -110,44 +144,32 @@ router.get('/', requireAuth, async (req, res) => {
             .filter(Boolean);
 
           const candidate = partnerPlayers
-            .filter(p => p.position === need.pos && playerValue(p) > 0)
-            .sort((a, b) => playerValue(b) - playerValue(a))[0];
+            .filter(p => p.position === need.pos && pv(p) > 0)
+            .sort((a, b) => pv(b) - pv(a))[0];
 
           if (!candidate) continue;
           if (seenTargetIds.has(String(candidate.sleeperId || candidate._id))) continue;
 
-          const candidateFp = playerValue(candidate);
+          const candidateFp = pv(candidate);
 
           let offer = myPlayers
-            .filter(p => p.position !== need.pos && playerValue(p) > 0)
+            .filter(p => p.position !== need.pos && pv(p) > 0)
             .filter(p => surplusPositions.length === 0 || surplusPositions.includes(p.position))
-            .sort((a, b) => Math.abs(playerValue(a) - candidateFp) - Math.abs(playerValue(b) - candidateFp))[0];
+            .sort((a, b) => Math.abs(pv(a) - candidateFp) - Math.abs(pv(b) - candidateFp))[0];
 
           if (!offer) {
             offer = myPlayers
-              .filter(p => playerValue(p) > 0)
-              .sort((a, b) => Math.abs(playerValue(a) - candidateFp) - Math.abs(playerValue(b) - candidateFp))[0];
+              .filter(p => pv(p) > 0)
+              .sort((a, b) => Math.abs(pv(a) - candidateFp) - Math.abs(pv(b) - candidateFp))[0];
           }
 
-          const targetAssets = [
-            {
-              type: 'player',
-              label: `${candidate.name} (${candidate.position})`,
-              fpValue: candidateFp,
-            },
-          ];
+          const targetAssets = [playerAsset(candidate, ctx)];
 
           let yourAssets;
           if (offer) {
-            yourAssets = [
-              {
-                type: 'player',
-                label: `${offer.name} (${offer.position})`,
-                fpValue: playerValue(offer),
-              },
-            ];
+            yourAssets = [playerAsset(offer, ctx)];
           } else {
-            yourAssets = [pickSweetenerAsset(candidateFp)];
+            yourAssets = [pickSweetenerAsset(candidateFp, ctx)];
           }
 
           const fairness = fairnessFromValues(yourAssets, targetAssets);
@@ -163,6 +185,7 @@ router.get('/', requireAuth, async (req, res) => {
             targetAssets,
             yourAssets,
             fairness,
+            valueNotes: valueNotesFor([...targetAssets, ...yourAssets]),
           });
 
           seenTargetIds.add(String(candidate.sleeperId || candidate._id));
@@ -172,14 +195,28 @@ router.get('/', requireAuth, async (req, res) => {
       return {
         leagueId: league.sleeperId,
         leagueName: league.name,
+        valueSettings: ctx.settings.label,
         trades,
       };
     });
 
-    res.json({ byLeague });
+    res.json({ byLeague, valueSources: getValueSourcesMeta() });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/tradehub/value-sources -- which chart editions are loaded, and this league's settings
+router.get('/value-sources', requireAuth, async (req, res) => {
+  try {
+    const league = req.query.leagueId
+      ? await League.findOne({ sleeperId: String(req.query.leagueId), 'rosters.ownerId': req.user.sleeperId }).lean()
+      : null;
+    res.json(getValueSourcesMeta(league));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
 module.exports = router;
+module.exports._internals = { playerValue, playerAsset, valueNotesFor, pickSweetenerAsset, fairnessFromValues };

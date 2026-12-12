@@ -6,6 +6,7 @@
 const cron = require('node-cron');
 const { refreshDailyRankings, refreshDepthCharts } = require('../scrapers');
 const { importSleeperPlayers, syncSleeperIds } = require('../services/sleeperSync');
+const { refreshTradeValues } = require('../services/tradeValueService');
 
 function startScheduler() {
   // Daily: 3am -- refresh FantasyPros, KTC, Underdog ADP
@@ -16,6 +17,18 @@ function startScheduler() {
       console.log('[Scheduler] Daily rankings done:', result);
     } catch (err) {
       console.error('[Scheduler] Daily rankings failed:', err.message);
+    }
+  });
+
+  // Daily: 3:30am -- look for a newer FantasyPros trade value chart (monthly) and
+  // DynastyProcess values (weekly). Each source is re-checked at most every 20 hours.
+  cron.schedule('30 3 * * *', async () => {
+    console.log('[Scheduler] Checking for new trade value charts...');
+    try {
+      const result = await refreshTradeValues();
+      console.log('[Scheduler] Trade values done:', JSON.stringify(result));
+    } catch (err) {
+      console.error('[Scheduler] Trade values failed:', err.message);
     }
   });
 
@@ -44,7 +57,7 @@ function startScheduler() {
     }
   });
 
-  console.log('[Scheduler] Jobs registered: daily rankings (3am), weekly depth charts (Mon 4am), weekly Sleeper sync (Sun 2am)');
+  console.log('[Scheduler] Jobs registered: daily rankings (3am), daily trade value check (3:30am), weekly depth charts (Mon 4am), weekly Sleeper sync (Sun 2am)');
 }
 
 module.exports = { startScheduler };
