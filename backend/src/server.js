@@ -76,6 +76,18 @@ async function start() {
     console.warn('[Server] Devy master board seed failed (non-fatal):', err.message);
   }
 
+  // Trade value charts: load what's stored, then check for a newer edition in the
+  // background (the server sleeps on Render, so the 3:30am job may not always run).
+  try {
+    const tradeValues = require('./services/tradeValueService');
+    await tradeValues.loadCache();
+    tradeValues.refreshTradeValues()
+      .then(r => console.log('[Server] Trade value check:', JSON.stringify(r)))
+      .catch(err => console.warn('[Server] Trade value check failed (non-fatal):', err.message));
+  } catch (err) {
+    console.warn('[Server] Trade value cache load failed (non-fatal):', err.message);
+  }
+
   startScheduler();
 
   app.listen(PORT, () => {

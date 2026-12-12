@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { getDraftTrades } from '../../services/api';
+import { valueSourceHeadline, valueSourceWarnings, assetValueDetail, tradeDifferenceNotes } from '../../utils/tradeValueDisplay';
 
 const fmt    = (n) => Math.round(n || 0).toLocaleString();
 const fmtKtc = (n) => n > 0 ? Math.round(n).toLocaleString() : null;
@@ -64,6 +65,13 @@ export default function TradePanel({ player, draftId, onClose }) {
               {trades.context.targetExpectedPick && (
                 <> · {player.name} expected at pick <strong style={{ color: 'var(--text-primary)' }}>{Math.round(trades.context.targetExpectedPick)}</strong></>
               )}
+              <div style={{ marginTop: '0.25rem' }}>
+                {valueSourceHeadline(trades.valueSources)}
+                {trades.valueSources?.settings?.label && <> · {trades.valueSources.settings.label}</>}
+              </div>
+              {valueSourceWarnings(trades.valueSources).map((w, i) => (
+                <div key={i} style={{ color: 'var(--yellow)', marginTop: '0.2rem' }}>{w}</div>
+              ))}
             </div>
           )}
 
@@ -338,6 +346,11 @@ function PackageOption({ pkg, direction }) {
           {pkg.notes}
         </div>
       )}
+      {tradeDifferenceNotes({ targetAssets: pkg.receiving, yourAssets: pkg.giving }).map((note, i) => (
+        <div key={i} style={{ fontSize: '0.68rem', color: 'var(--yellow)', marginTop: '0.2rem' }}>
+          Sites disagree: {note}
+        </div>
+      ))}
     </div>
   );
 }
@@ -345,8 +358,9 @@ function PackageOption({ pkg, direction }) {
 /* ── Asset pill (pick or player) ──────────────────────────────────────────── */
 function AssetTag({ asset, color }) {
   const valueStr = assetValueLabel(asset);
+  const detail = assetValueDetail(asset);
   return (
-    <span style={{
+    <span title={detail.line || undefined} style={{
       fontSize: '0.7rem',
       background: 'var(--bg-primary)',
       border: `1px solid ${color}33`,
@@ -363,6 +377,7 @@ function AssetTag({ asset, color }) {
           {valueStr}
         </span>
       )}
+      {detail.note && <span style={{ marginLeft: '0.25rem' }} aria-label="Sites disagree on this value">⚠</span>}
     </span>
   );
 }

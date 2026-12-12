@@ -10,7 +10,8 @@ const sleeperService = require('../services/sleeperService');
 const { requireAuth } = require('../middleware/auth');
 const { detectValueGap, calcPersonalRankScore } = require('../services/scoringEngine');
 const { predictAvailability, detectFallers } = require('../services/availabilityPredictor');
-const { suggestTradeUp, suggestTradeDown, fpPickValue } = require('../services/tradeEngine');
+const { suggestTradeUp, suggestTradeDown, fpPickValue, playerTradeValues } = require('../services/tradeEngine');
+const { getValueContext, getValueSourcesMeta } = require('../services/tradeValueService');
 const { enrichProfilesWithDraftClass } = require('../services/learningEngine');
 const { analyzePositionalNeeds, buildRosterComposition, scoreDraftFit } = require('../services/winWindowService');
 const Player = require('../models/Player');
@@ -996,8 +997,9 @@ router.get('/:draftId', requireAuth, async (req, res) => {
         .slice(0, 2);
 
       // Compute expected return FP value when trading back to first partner
-      const myPickFp = fpPickValue(myNextPickNumber);
-      const firstPartnerFp = partners.length > 0 ? fpPickValue(partners[0].nextPick) : 0;
+      const hintValueContext = getValueContext(league || {}, { teams: totalRosters });
+      const myPickFp = fpPickValue(myNextPickNumber, totalRosters, hintValueContext);
+      const firstPartnerFp = partners.length > 0 ? fpPickValue(partners[0].nextPick, totalRosters, hintValueContext) : 0;
       const surplusFp = Math.max(0, myPickFp - firstPartnerFp);
       const returnFp = Math.round(surplusFp * 0.88 * 10) / 10;
 
@@ -1083,6 +1085,8 @@ router.get('/:draftId/trades', requireAuth, async (req, res) => {
     const playerMap = Object.fromEntries(allPlayers.map(p => [p.sleeperId, p]));
 
     const league = await League.findOne({ draftId }).lean();
+    // Values follow this league's settings (superflex / TE premium / team count).
+    const valueContext = getValueContext(league || {}, { teams: totalRosters });
     const nextPickForSlot = (slot) => {
       if (!slot) return null;
       const distance = slot >= currentSlot
@@ -1105,14 +1109,8 @@ router.get('/:draftId/trades', requireAuth, async (req, res) => {
     const myTradablePlayers = myPlayerIds
       .map(id => playerMap[id])
       .filter(p => p && p.name)  // include all known players; 0-value ones are handled in the engine
-      // Sort by best available value: prefer FP consensus, fall back to KTC-normalized
-      .sort((a, b) => {
-        const aVal = (a.fantasyProsValue || 0) > 0 ? (a.fantasyProsValue || 0)
-          : Math.round((a.ktcValue || 0) / 140);
-        const bVal = (b.fantasyProsValue || 0) > 0 ? (b.fantasyProsValue || 0)
-          : Math.round((b.ktcValue || 0) / 140);
-        return bVal - aVal;
-      });
+      // Sort by trade value for this league's format (live chart first, stored values as fallback)
+      .sort((a, b) => playerTradeValues(b, valueContext).consensus - playerTradeValues(a, valueContext).consensus);
 
     // Determine our own positional need (for trade-down returns)
     const { analyzePositionalNeeds, buildRosterComposition } = require('../services/winWindowService');
@@ -1153,6 +1151,7 @@ router.get('/:draftId/trades', requireAuth, async (req, res) => {
             userId: sleeperId,
             ourPlayers: myTradablePlayers,
             teams: totalRosters,
+            valueContext,
           }),
           suggestTradeDown({
             targetPlayer,
@@ -1163,6 +1162,7 @@ router.get('/:draftId/trades', requireAuth, async (req, res) => {
             userId: sleeperId,
             ourPositionalNeed,
             teams: totalRosters,
+            valueContext,
           }),
         ]);
       }
@@ -1180,6 +1180,7 @@ router.get('/:draftId/trades', requireAuth, async (req, res) => {
         })(),
         targetExpectedPick,
       },
+      valueSources: getValueSourcesMeta({ ...(league || {}), totalRosters }),
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
