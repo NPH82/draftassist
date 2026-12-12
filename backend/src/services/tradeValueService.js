@@ -125,6 +125,9 @@ async function fetchDynastyProcessValues(deps = defaultDeps()) {
   };
 }
 
+// Bump when matching rules change, so stored snapshots are matched again on the next check.
+const MATCH_VERSION = 2;
+
 async function loadMatchablePlayers(Player) {
   return Player.find({ sleeperId: { $nin: [null, ''] }, position: { $in: ['QB', 'RB', 'WR', 'TE'] } })
     .select('sleeperId name position team isDevy')
@@ -141,12 +144,13 @@ async function refreshSource(kind, fetcher, { force, deps }) {
   const { Snapshot, Player } = deps;
   const now = deps.now();
   const existing = await Snapshot.findOne({ source: kind }).lean();
-  if (!force && existing?.checkedAt && now - new Date(existing.checkedAt) < RECHECK_MS) {
+  const currentMatching = existing?.matchVersion === MATCH_VERSION;
+  if (!force && currentMatching && existing?.checkedAt && now - new Date(existing.checkedAt) < RECHECK_MS) {
     return { source: kind, skipped: true, label: existing.label };
   }
   try {
     const fresh = await fetcher(deps);
-    if (!force && sameEdition(existing, fresh) && (existing.players || []).length > 0) {
+    if (!force && currentMatching && sameEdition(existing, fresh) && (existing.players || []).length > 0) {
       await Snapshot.updateOne({ source: kind }, { $set: { checkedAt: now, lastError: null } });
       return { source: kind, unchanged: true, label: existing.label };
     }
@@ -162,6 +166,7 @@ async function refreshSource(kind, fetcher, { force, deps }) {
       matchedCount: matched.length,
       unmatched,
       ambiguous,
+      matchVersion: MATCH_VERSION,
       fetchedAt: now,
       checkedAt: now,
       lastError: null,
@@ -169,7 +174,15 @@ async function refreshSource(kind, fetcher, { force, deps }) {
     delete doc.positions;
     await Snapshot.updateOne({ source: kind }, { $set: doc }, { upsert: true });
     cache[kind] = doc;
-    return { source: kind, updated: true, label: doc.label, matched: matched.length, unmatched: unmatched.length, ambiguous: ambiguous.length };
+    return {
+      source: kind,
+      updated: true,
+      label: doc.label,
+      matched: matched.length,
+      unmatched: unmatched.length,
+      ambiguous: ambiguous.length,
+      ambiguousSample: ambiguous.slice(0, 10).map(a => `${a.name} (${a.position})`),
+    };
   } catch (err) {
     await Snapshot.updateOne({ source: kind }, { $set: { checkedAt: now, lastError: err.message } }, { upsert: true }).catch(() => {});
     return { source: kind, ok: false, error: err.message, keptLabel: existing?.label || null };
@@ -233,6 +246,7 @@ function _setCacheForTests(next = {}) {
 module.exports = {
   DP_VALUES_URL,
   FP_CRAWL_DELAY_MS,
+  MATCH_VERSION,
   fetchFantasyProsChart,
   fetchDynastyProcessValues,
   refreshTradeValues,

@@ -397,6 +397,51 @@ test('matchRowsToPlayers matches by name and position and never guesses', () => 
   assert.deepEqual(src.matchRowsToPlayers(), { matched: [], unmatched: [], ambiguous: [] });
 });
 
+test('matchRowsToPlayers treats several records with one Sleeper ID as one player', () => {
+  const players = [
+    // a seeded rookie record that later got the same Sleeper ID as the Sleeper import
+    { sleeperId: '12500', name: 'Rookie Runner', position: 'RB', team: 'NYG' },
+    { sleeperId: '12500', name: 'Rookie Runner', position: 'RB', team: 'NYG', isDevy: false },
+    // an old devy record with the same Sleeper ID and no team
+    { sleeperId: '12600', name: 'Former Devy', position: 'WR', team: null, isDevy: true },
+    { sleeperId: '12600', name: 'Former Devy', position: 'WR', team: 'CHI' },
+    // two different Sleeper IDs, one with a stale duplicate record
+    { sleeperId: 'c1', name: 'Same Name', position: 'TE', team: 'KC' },
+    { sleeperId: 'c1', name: 'Same Name', position: 'TE', team: null },
+    { sleeperId: 'c2', name: 'Same Name', position: 'TE', team: 'MIA' },
+    // two different Sleeper IDs on the same team stay ambiguous
+    { sleeperId: 'e1', name: 'Real Twin', position: 'QB', team: 'DAL' },
+    { sleeperId: 'e2', name: 'Real Twin', position: 'QB', team: 'DAL' },
+    { sleeperId: 'e2', name: 'Real Twin', position: 'QB', team: 'DAL' },
+  ];
+  const rows = [
+    { name: 'Rookie Runner', position: 'RB', team: 'NYG' },
+    { name: 'Former Devy', position: 'WR', team: 'CHI' },
+    { name: 'Former Devy', position: 'WR', team: null },
+    { name: 'Same Name', position: 'TE', team: 'KC' },
+    { name: 'Same Name', position: 'TE', team: 'NYJ' },
+    { name: 'Real Twin', position: 'QB', team: 'DAL' },
+  ];
+  const { matched, unmatched, ambiguous } = src.matchRowsToPlayers(rows, players);
+  assert.deepEqual(matched.map(m => [m.name, m.team, m.sleeperId]), [
+    ['Rookie Runner', 'NYG', '12500'],
+    ['Former Devy', 'CHI', '12600'],
+    ['Former Devy', null, '12600'],
+    ['Same Name', 'KC', 'c1'],
+  ]);
+  assert.deepEqual(ambiguous.map(a => [a.name, a.team, a.candidates]), [
+    ['Same Name', 'NYJ', ['c1', 'c2']],
+    ['Real Twin', 'DAL', ['e1', 'e2']],
+  ]);
+  assert.deepEqual(unmatched, []);
+});
+
+test('sourceMeta lists a sample of ambiguous rows', () => {
+  const meta = src.sourceMeta({ players: [{}], ambiguous: [{ name: 'Real Twin', position: 'QB' }] }, { kind: 'dynastyprocess' });
+  assert.deepEqual(meta.ambiguousSample, ['Real Twin (QB)']);
+  assert.equal(meta.ambiguousCount, 1);
+});
+
 // ── League settings and valuation ────────────────────────────────────────────
 
 test('leagueValueSettings reads superflex, TE premium and team count', () => {

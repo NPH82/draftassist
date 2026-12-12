@@ -18,6 +18,7 @@ const tradeValueSnapshotSchema = new mongoose.Schema({
   matchedCount: Number,
   unmatched: [mongoose.Schema.Types.Mixed],
   ambiguous: [mongoose.Schema.Types.Mixed],
+  matchVersion: Number, // matching rules version used for players[]
 }, { timestamps: true });
 
 module.exports = mongoose.model('TradeValueSnapshot', tradeValueSnapshotSchema);

@@ -136,6 +136,18 @@ test('a second check within 20 hours is skipped, and an unchanged edition only u
   assert.equal(unchanged.dynastyprocess.unchanged, true);
 });
 
+test('a snapshot matched under older rules is matched again even within 20 hours', async () => {
+  const first = makeDeps();
+  await service.refreshTradeValues({ deps: first.deps });
+  const again = makeDeps();
+  for (const [k, v] of first.store) again.store.set(k, { ...v, matchVersion: 1 });
+  const result = await service.refreshTradeValues({ deps: again.deps });
+  assert.equal(result.fantasypros.updated, true);
+  assert.equal(result.dynastyprocess.updated, true);
+  assert.deepEqual(result.fantasypros.ambiguousSample, []);
+  assert.equal(again.store.get('fantasypros').matchVersion, service.MATCH_VERSION);
+});
+
 test('a failed fetch keeps the last good chart and records the error', async () => {
   const good = makeDeps();
   await service.refreshTradeValues({ deps: good.deps });
