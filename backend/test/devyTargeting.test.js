@@ -123,10 +123,9 @@ test('computeDevyNeeds counts unique non-graduated holdings against targets', ()
   assert.deepEqual(computeDevyNeeds(null).needs, { ...DEFAULT_DEVY_TARGETS });
 });
 
-test('devyBaseValue prefers master board, then KTC devy, then sheet rank', () => {
+test('devyBaseValue prefers master board, then sheet rank, and ignores legacy KTC values', () => {
   assert.equal(devyBaseValue({ masterBoardValue: 80, devyKtcValue: 9000 }), 80);
-  assert.equal(devyBaseValue({ devyKtcValue: 5000 }), 50);
-  assert.equal(devyBaseValue({ devyKtcValue: 20000 }), 100);
+  assert.equal(devyBaseValue({ devyKtcValue: 5000 }), 0);
   assert.equal(devyBaseValue({ sheetRank: 1 }), 90);
   assert.equal(devyBaseValue({}), 0);
   assert.equal(devyBaseValue(null), 0);

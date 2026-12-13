@@ -43,10 +43,10 @@ const PAGES = {
 };
 
 const APP_PLAYERS = [
-  { sleeperId: '4984', name: 'Josh Allen', position: 'QB', team: 'BUF', ktcValue: 9800 },
-  { sleeperId: '9221', name: 'Jahmyr Gibbs', position: 'RB', team: 'DET', ktcValue: 9000 },
-  { sleeperId: '7564', name: "Ja'Marr Chase", position: 'WR', team: 'CIN', ktcValue: 9500 },
-  { sleeperId: '11604', name: 'Brock Bowers', position: 'TE', team: 'LV', ktcValue: 7000 },
+  { sleeperId: '4984', name: 'Josh Allen', position: 'QB', team: 'BUF' },
+  { sleeperId: '9221', name: 'Jahmyr Gibbs', position: 'RB', team: 'DET' },
+  { sleeperId: '7564', name: "Ja'Marr Chase", position: 'WR', team: 'CIN' },
+  { sleeperId: '11604', name: 'Brock Bowers', position: 'TE', team: 'LV' },
 ];
 
 function chain(result) {
@@ -58,10 +58,14 @@ function makeDeps({ pages = PAGES, now = new Date(Date.UTC(2026, 11, 12, 8)), pl
   const store = new Map();
   const calls = [];
   const sleeps = [];
+  const writes = [];
+  const clears = [];
   return {
     store,
     calls,
     sleeps,
+    writes,
+    clears,
     deps: {
       http: {
         get: async (url) => {
@@ -81,7 +85,8 @@ function makeDeps({ pages = PAGES, now = new Date(Date.UTC(2026, 11, 12, 8)), pl
       },
       Player: {
         find: () => chain(players),
-        findOne: () => chain({ ktcValue: 9800 }),
+        bulkWrite: async (ops) => { writes.push(ops); return { modifiedCount: ops.length }; },
+        updateMany: async (filter, update) => { clears.push({ filter, update }); return { modifiedCount: 0 }; },
       },
     },
   };
@@ -115,7 +120,7 @@ test('refreshTradeValues stores the newest FantasyPros month and DynastyProcess 
   assert.equal(meta.settings.label, '10-team, Superflex');
 
   const ctx = service.getValueContext({ isSuperFlex: true }, { teams: 12 });
-  assert.equal(engine.playerTradeValues({ sleeperId: '4984', ktcValue: 9800 }, ctx).consensus, 100);
+  assert.equal(engine.playerTradeValues({ sleeperId: '4984' }, ctx).consensus, 100);
   assert.equal(engine.fpPickValue(2, 12, ctx), 71);
 });
 
@@ -208,7 +213,7 @@ test('trade engine falls back to built-in values when no chart is loaded', () =>
   const ctx = service.getValueContext({}, { teams: 12 });
   assert.equal(engine.fpPickValue(1, 12, ctx), 68);
   assert.equal(engine.fpPickValue(1), engine.builtInPickValue(1));
-  const p = { sleeperId: 'x', fantasyProsValue: 40, ktcValue: 0 };
+  const p = { sleeperId: 'x', fantasyProsValue: 40, ktcValue: 9999 };
   assert.equal(engine.playerTradeValues(p, ctx).consensus, 40);
   assert.equal(engine.futurePickForGap(12, ctx).label, '2027 2nd (Mid)');
   assert.equal(service.getValueSourcesMeta().primary, 'built-in');
@@ -224,12 +229,12 @@ test('trade packages carry per-site values and use chart picks for the league fo
     ],
   };
   const dpSnapshot = { label: 'Week of 2026-12-08', players: [{ sleeperId: 'p1', value1qb: 3000, value2qb: 2800 }] };
-  const ctx = buildValueContext({ fpSnapshot, dpSnapshot, ktcTop: 10000, settings: leagueValueSettings({ isSuperFlex: true }) });
+  const ctx = buildValueContext({ fpSnapshot, dpSnapshot, settings: leagueValueSettings({ isSuperFlex: true }) });
 
   const up = engine.buildTradeUpPackages({
     ourPickNumber: 5,
     theirPickNumber: 1,
-    ourPlayers: [{ sleeperId: 'p1', name: 'Test Back', position: 'RB', ktcValue: 4000 }],
+    ourPlayers: [{ sleeperId: 'p1', name: 'Test Back', position: 'RB', ktcValue: 4000 }], // legacy KTC value must be ignored
     theirPositionalNeed: 'RB',
     teams: 12,
     valueContext: ctx,
@@ -239,7 +244,7 @@ test('trade packages carry per-site values and use chart picks for the league fo
   const playerOffer = up.packages[0].giving.find(a => a.type === 'player');
   assert.equal(playerOffer.fpValue, 30);
   assert.equal(playerOffer.valueSource, 'fantasypros');
-  assert.deepEqual(playerOffer.siteValues, { fantasypros: 30, dynastyprocess: 2800, ktc: 4000 });
+  assert.deepEqual(playerOffer.siteValues, { fantasypros: 30, dynastyprocess: 2800 });
   assert.ok(playerOffer.comparison);
   const futureOffer = up.packages[up.packages.length - 1].giving[1];
   assert.match(futureOffer.label, /^2028 /);
@@ -254,4 +259,25 @@ test('trade packages carry per-site values and use chart picks for the league fo
   });
   assert.equal(down.rawSurplus, 15);
   assert.equal(down.packages[0].receiving[1].valueSource, 'fantasypros');
+});
+
+test('refreshTradeValues writes app-wide market values and clears players no longer charted', async () => {
+  const { deps, writes, clears } = makeDeps();
+  const result = await service.refreshTradeValues({ deps, force: true });
+  assert.ok(result.market.updated > 0);
+  const ops = writes[writes.length - 1];
+  const allen = ops.find(o => o.updateMany.filter.sleeperId === '4984');
+  assert.equal(allen.updateMany.update.$set.marketValue, 10000);
+  assert.equal(allen.updateMany.update.$set.marketRank, 1);
+  assert.equal(allen.updateMany.update.$set.marketValueSource, 'fantasypros');
+  const clear = clears[clears.length - 1];
+  assert.ok(clear.filter.sleeperId.$nin.includes('4984'));
+  assert.equal(clear.update.$set.marketValue, 0);
+});
+
+test('syncMarketValues does nothing when no chart is loaded', async () => {
+  service._setCacheForTests({});
+  const { deps, writes } = makeDeps();
+  assert.deepEqual(await service.syncMarketValues(deps), { updated: 0, cleared: 0, skipped: 'no values loaded' });
+  assert.equal(writes.length, 0);
 });

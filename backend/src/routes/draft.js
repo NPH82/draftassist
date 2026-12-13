@@ -54,7 +54,7 @@ async function resolveDraftClassYear({ requestedYear, draftData, league }) {
 }
 
 function playerValueSignal(player) {
-  if (player.ktcValue) return player.ktcValue;
+  if (player.marketValue) return player.marketValue;
   if (player.fantasyProsRank) return Math.max(0, 12000 - (player.fantasyProsRank * 120));
   return 0;
 }
@@ -79,7 +79,7 @@ function buildTeamContext(players = []) {
     if (['RB', 'WR', 'TE', 'QB'].includes(p.position)) ctx[p.team].totalSkillValue += value;
 
     const isElitePassCatcher = (p.position === 'WR' || p.position === 'TE') &&
-      ((p.ktcValue || 0) >= 5000 || ((p.fantasyProsRank || 9999) <= 36));
+      ((p.marketValue || 0) >= 5000 || ((p.fantasyProsRank || 9999) <= 36));
     if (isElitePassCatcher) ctx[p.team].elitePassCatchers += 1;
   }
 
@@ -344,12 +344,12 @@ function estimateTradeTargetPick(player = {}, { myNextPickNumber, totalRosters =
   const adp = Number(player.underdogAdp || 0);
   const fp = Number(player.fantasyProsRank || 0);
   const personal = Number(player.personalRank || 0);
-  const ktc = Number(player.ktcRank || 0);
+  const market = Number(player.marketRank || 0);
 
   if (adp > 0) signals.push(adp);
   if (fp > 0) signals.push(fp);
   if (personal > 0) signals.push(personal);
-  if (ktc > 0) signals.push(ktc);
+  if (market > 0) signals.push(market);
 
   // Rookie/devy boards often let "name" players slide later than pure FP rank,
   // especially when no Underdog ADP is available.
@@ -783,7 +783,7 @@ router.get('/:draftId', requireAuth, async (req, res) => {
     const playerFilter = isRookieDraft ? { nflDraftYear: draftSeason } : {};
     const allPlayers = await Player.find(playerFilter).sort({ personalRank: 1, dasScore: -1 }).lean();
     const teamContextPlayers = await Player.find({ position: { $in: ['QB', 'RB', 'WR', 'TE'] } })
-      .select('team position ktcValue fantasyProsRank')
+      .select('team position marketValue fantasyProsRank')
       .lean();
     const teamContext = buildTeamContext(teamContextPlayers);
     const availablePlayers = allPlayers
@@ -796,7 +796,7 @@ router.get('/:draftId', requireAuth, async (req, res) => {
     const rosterPoolIds = myRoster?.allPlayerIds || myRoster?.playerIds || [];
 
     const rosterPlayerDocs = await Player.find({ sleeperId: { $in: rosterPoolIds } })
-      .select('sleeperId position age isPassCatcher depthChartPosition ktcValue fantasyProsRank nflDraftRound')
+      .select('sleeperId position age isPassCatcher depthChartPosition marketValue fantasyProsRank nflDraftRound')
       .lean();
     const rosterPlayerMap = Object.fromEntries(rosterPlayerDocs.map(p => [p.sleeperId, p]));
 

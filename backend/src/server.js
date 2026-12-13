@@ -76,6 +76,15 @@ async function start() {
     console.warn('[Server] Devy master board seed failed (non-fatal):', err.message);
   }
 
+  // One-time removal of KeepTradeCut data collected before the KTC pull was
+  // dropped (KTC's terms forbid automated collection). Matches nothing once done.
+  try {
+    const ktc = await require('./services/legacyKtcCleanup').clearLegacyKtcData();
+    console.log('[Server] Legacy KTC cleanup:', JSON.stringify(ktc));
+  } catch (err) {
+    console.warn('[Server] Legacy KTC cleanup failed (non-fatal):', err.message);
+  }
+
   // Trade value charts: load what's stored, then check for a newer edition in the
   // background (the server sleeps on Render, so the 3:30am job may not always run).
   try {

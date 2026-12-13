@@ -12,14 +12,14 @@ const SKILL_POSITIONS = ['QB', 'RB', 'WR', 'TE'];
 
 // Sort devy player by best available value signal
 function devyValue(p) {
-  return p.devyKtcValue || p.ktcValue || (p.fantasyProsValue || 0) || 0;
+  return p.marketValue || (p.fantasyProsValue || 0) || 0;
 }
 
 function fpEq(p) {
   return p?.fpEquivalent || 0;
 }
 
-function sheetVsKtcLabel(player) {
+function rankingLabels(player) {
   const labels = [];
   if (player.masterBoardRank) {
     labels.push(`Board #${player.masterBoardRank}${player.masterBoardTier ? ` (T${player.masterBoardTier})` : ''}`);
@@ -28,10 +28,6 @@ function sheetVsKtcLabel(player) {
     labels.push(`⚠ ${player.masterBoardFlags.join('/')}`);
   }
   if (player.sheetRank) labels.push(`Sheet #${player.sheetRank}`);
-  if (player.devyKtcRank) labels.push(`KTC #${player.devyKtcRank}`);
-  if (player.sheetVsKtcDelta === 0) labels.push('Aligned');
-  if (player.sheetVsKtcDelta > 0) labels.push(`KTC ${player.sheetVsKtcDelta} spots lower`);
-  if (player.sheetVsKtcDelta < 0) labels.push(`KTC ${Math.abs(player.sheetVsKtcDelta)} spots higher`);
   return labels.join(' · ');
 }
 
@@ -99,9 +95,9 @@ function DevyPlayerRow({
             <span style={{ color: 'var(--red, #ef4444)', marginLeft: '0.4rem' }}>⚠ not in DB</span>
           )}
         </div>
-        {sheetVsKtcLabel(player) && (
+        {rankingLabels(player) && (
           <div style={{ fontSize: '0.64rem', color: 'var(--yellow)', marginTop: '0.12rem' }}>
-            {sheetVsKtcLabel(player)}
+            {rankingLabels(player)}
           </div>
         )}
       </div>
@@ -110,10 +106,10 @@ function DevyPlayerRow({
         {val > 0 ? (
           <>
             <div style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
-              {player.devyKtcValue > 0 ? player.devyKtcValue.toLocaleString() : player.ktcValue > 0 ? player.ktcValue.toLocaleString() : '—'}
+              {player.marketValue > 0 ? player.marketValue.toLocaleString() : player.fantasyProsValue > 0 ? player.fantasyProsValue.toLocaleString() : '—'}
             </div>
             <div style={{ color: 'var(--text-muted)', fontSize: '0.62rem' }}>
-              {player.devyKtcValue > 0 ? 'KTC devy' : 'KTC'}
+              {player.marketValue > 0 ? 'Market' : 'FP'}
             </div>
             {fpEq(player) > 0 && (
               <div style={{ color: 'var(--yellow)', fontSize: '0.62rem', marginTop: '0.05rem' }}>
@@ -214,9 +210,9 @@ function RookiePlayerRow({ player }) {
 
       <div style={{ textAlign: 'right', fontSize: '0.7rem' }}>
         <div style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
-          {player.ktcValue > 0 ? player.ktcValue.toLocaleString() : '—'}
+          {player.marketValue > 0 ? player.marketValue.toLocaleString() : '—'}
         </div>
-        <div style={{ color: 'var(--text-muted)', fontSize: '0.62rem' }}>KTC rookie</div>
+        <div style={{ color: 'var(--text-muted)', fontSize: '0.62rem' }}>Market rookie</div>
         {fpEq(player) > 0 && (
           <div style={{ color: 'var(--yellow)', fontSize: '0.62rem', marginTop: '0.05rem' }}>
             ~{fpEq(player)} FP
@@ -848,7 +844,7 @@ export default function DevyPool({ leagueId }) {
           {available.length === 0 ? (
             <div className="text-xs text-muted" style={{ padding: '0.5rem 0' }}>
               No available prospects found.{' '}
-              {data.counts.available === 0 && 'Run the devy rankings sync to seed the pool from the spreadsheet and KTC.'}
+              {data.counts.available === 0 && 'Run the devy rankings sync to seed the pool from the spreadsheet and the master board.'}
             </div>
           ) : (
             available.map((p, idx) => (
@@ -873,7 +869,7 @@ export default function DevyPool({ leagueId }) {
       {tab === 'compare' && (
         <div>
           <div className="text-xs text-muted" style={{ marginBottom: '0.35rem' }}>
-            FP-equivalent blends FP value with KTC (converted) so devy and rookie pools can be compared on one scale.
+            FP-equivalent uses the FantasyPros value, or the market value (FantasyPros chart, else DynastyProcess) converted, so devy and rookie pools can be compared on one scale.
           </div>
 
           <div className="flex gap-1" style={{ marginBottom: '0.45rem', flexWrap: 'wrap' }}>

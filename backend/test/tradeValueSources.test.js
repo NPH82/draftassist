@@ -541,28 +541,28 @@ function sampleContext(settings) {
     ],
     picks: [],
   };
-  return src.buildValueContext({ fpSnapshot, dpSnapshot, ktcTop: 10000, settings });
+  return src.buildValueContext({ fpSnapshot, dpSnapshot, settings });
 }
 
 test('buildValueContext indexes matched players and works with nothing loaded', () => {
   const ctx = sampleContext(src.leagueValueSettings({ isSuperFlex: true }));
   assert.equal(ctx.fpMap.size, 3);
   assert.equal(ctx.dpMap.size, 3);
-  assert.deepEqual(ctx.tops, { fantasypros: 100, dynastyprocess: 10000, ktc: 10000 });
+  assert.deepEqual(ctx.tops, { fantasypros: 100, dynastyprocess: 10000 });
   assert.deepEqual(ctx.labels, { fantasypros: 'December 2026', dynastyprocess: 'Week of 2026-12-08' });
 
   const empty = src.buildValueContext();
   assert.equal(empty.fpMap.size, 0);
-  assert.deepEqual(empty.tops, { fantasypros: 0, dynastyprocess: 0, ktc: 0 });
+  assert.deepEqual(empty.tops, { fantasypros: 0, dynastyprocess: 0 });
   assert.equal(empty.settings.format, '1qb');
 });
 
 test('compareSources flags sites that disagree by 15+ points of their top player', () => {
-  const tops = { fantasypros: 100, dynastyprocess: 10000, ktc: 10000 };
+  const tops = { fantasypros: 100, dynastyprocess: 10000 };
   const close = src.compareSources({ fantasypros: 90, dynastyprocess: 9000 }, tops);
   assert.equal(close.flagged, false);
   assert.equal(close.note, null);
-  const wide = src.compareSources({ fantasypros: 91, dynastyprocess: 6000, ktc: 8000 }, tops);
+  const wide = src.compareSources({ fantasypros: 91, dynastyprocess: 6000, ktc: 8000 }, { ...tops, ktc: 10000 });
   assert.equal(wide.flagged, true);
   assert.equal(wide.high, 'fantasypros');
   assert.equal(wide.low, 'dynastyprocess');
@@ -579,7 +579,8 @@ test('resolvePlayerValues uses the league format, then DynastyProcess, and repor
   const allenSf = src.resolvePlayerValues({ sleeperId: '4984', ktcValue: 9900 }, sfCtx);
   assert.equal(allenSf.primary, 100);
   assert.equal(allenSf.primarySource, 'fantasypros');
-  assert.deepEqual(allenSf.raw, { fantasypros: 100, dynastyprocess: 10000, ktc: 9900 });
+  // A stored legacy KTC value is never read.
+  assert.deepEqual(allenSf.raw, { fantasypros: 100, dynastyprocess: 10000 });
   assert.equal(allenSf.comparison.flagged, false);
 
   const oneQbCtx = sampleContext(src.leagueValueSettings({}));
@@ -652,4 +653,25 @@ test('sourceMeta summarises a stored snapshot for the UI', () => {
   assert.equal(bare.matchedCount, 0);
   assert.equal(bare.label, null);
   assert.equal(src.sourceMeta({}).available, false);
+});
+
+test('marketValues puts every charted player on one 0-10,000 scale, FantasyPros first', () => {
+  const fpSnapshot = { players: [
+    { sleeperId: 'a', name: 'A', position: 'QB', value: 100, valueSf: 100 },
+    { sleeperId: 'b', name: 'B', position: 'RB', value: 50, valueSf: 50 },
+    { name: 'No Id', position: 'WR', value: 90, valueSf: 90 },
+  ] };
+  const dpSnapshot = { players: [
+    { sleeperId: 'a', value1qb: 1000, value2qb: 10000 },
+    { sleeperId: 'c', value1qb: 2000, value2qb: 2500 },
+    { sleeperId: 'd', value1qb: 0, value2qb: 0 },
+  ] };
+  const rows = src.marketValues(fpSnapshot, dpSnapshot);
+  assert.equal(src.MARKET_SCALE, 10000);
+  assert.deepEqual(rows.map(r => [r.sleeperId, r.value, r.source, r.rank]), [
+    ['a', 10000, 'fantasypros', 1],
+    ['b', 5000, 'fantasypros', 2],
+    ['c', 2500, 'dynastyprocess', 3],
+  ]);
+  assert.deepEqual(src.marketValues(), []);
 });

@@ -17,13 +17,13 @@ const report = {
     weakSpot: 'TE',
     partner: { username: 'AresSaints', winWindow: 'Rebuilding' },
     partnerWeakSpots: ['RB1'],
-    getAssets: [{ label: 'Travis Kelce (TE)', fpValue: 8, siteValues: { fantasypros: 8, ktc: 1500 }, comparison: { flagged: true, note: 'KTC is higher' } }],
+    getAssets: [{ label: 'Travis Kelce (TE)', fpValue: 8, siteValues: { fantasypros: 8, dynastyprocess: 1500 }, comparison: { flagged: true, note: 'DynastyProcess is higher' } }],
     giveAssets: [{ label: 'Tyler Allgeier (RB)', fpValue: 6 }, null],
     myLineupChange: 12.1,
     partnerLineupChange: -8.7,
     unit: 'pts/wk',
     fairness: { isFair: true, deltaPercent: 10 },
-    valueNotes: ['Travis Kelce: KTC is higher'],
+    valueNotes: ['Travis Kelce: DynastyProcess is higher'],
   }, { id: 'x', partner: null }],
 };
 
@@ -35,7 +35,7 @@ test('reportForPrompt keeps what the model needs', () => {
   assert.equal(data.strengths[0].starter, 'Back 1, RB');
   const idea = data.ideas[0];
   assert.equal(idea.withManager, 'AresSaints');
-  assert.equal(idea.youGet[0].siteNote, 'KTC is higher');
+  assert.equal(idea.youGet[0].siteNote, 'DynastyProcess is higher');
   assert.equal(idea.youGive[0].siteNote, null);
   assert.deepEqual(idea.youGive[0].siteValues, {});
   assert.equal(idea.youGive[1], null);

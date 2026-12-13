@@ -71,19 +71,18 @@ router.post('/load-player-data', adminGate, async (req, res) => {
 router.get('/data-status', adminGate, async (req, res) => {
   try {
     const RankingSnapshot = require('../models/RankingSnapshot');
-    const [latestFp, latestKtc, latestUdg, playerCount, playersWithFp, playersWithKtc] = await Promise.all([
+    const [latestFp, latestUdg, playerCount, playersWithFp, playersWithMarket] = await Promise.all([
       RankingSnapshot.findOne({ source: 'fantasypros' }).sort({ snapshotDate: -1 }).lean(),
-      RankingSnapshot.findOne({ source: 'ktc' }).sort({ snapshotDate: -1 }).lean(),
       RankingSnapshot.findOne({ source: 'underdog' }).sort({ snapshotDate: -1 }).lean(),
       Player.countDocuments(),
       Player.countDocuments({ fantasyProsRank: { $exists: true, $ne: null } }),
-      Player.countDocuments({ ktcValue: { $exists: true, $ne: null } }),
+      Player.countDocuments({ marketValue: { $gt: 0 } }),
     ]);
     res.json({
       playerCount,
       sources: {
         fantasyPros: { lastUpdated: latestFp?.snapshotDate || null, playersWithData: playersWithFp },
-        ktc:         { lastUpdated: latestKtc?.snapshotDate || null, playersWithData: playersWithKtc },
+        market:      { playersWithData: playersWithMarket, note: 'FantasyPros chart, else DynastyProcess; set by the daily trade value check' },
         underdog:    { lastUpdated: latestUdg?.snapshotDate || null },
       },
     });
@@ -377,8 +376,8 @@ router.post('/import-devy-players', adminGate, async (req, res) => {
 router.get('/devy-players', adminGate, async (req, res) => {
   try {
     const players = await Player.find({ isDevy: true })
-      .select('name position college devyClass devyKtcValue devyKtcRank sheetRank sheetRating sleeperId dataSource bigBoardRank')
-      .sort({ sheetRank: 1, devyKtcRank: 1, devyKtcValue: -1 })
+      .select('name position college devyClass sheetRank sheetRating sleeperId dataSource bigBoardRank')
+      .sort({ sheetRank: 1, masterBoardRank: 1 })
       .lean();
     res.json({ count: players.length, players });
   } catch (err) {
@@ -418,7 +417,7 @@ router.post('/fix-devy-flags', adminGate, async (req, res) => {
 
     for (const p of devyPlayers) {
       // For scraper-sourced players without a Sleeper ID, use devyClass or nflDraftYear
-      // as the graduation signal — these are the fields populated by KTC/NFLMDB/Sheet.
+      // as the graduation signal — these are the fields populated by NFLMDB/Sheet.
       if (!p.sleeperId) {
         const gradYear = Number(p.devyClass || p.nflDraftYear || 0);
         // Past classes are always done. Current-year class only clears if we
@@ -459,8 +458,9 @@ router.post('/fix-devy-flags', adminGate, async (req, res) => {
 });
 
 // POST /api/admin/refresh/devy-rankings
-// Fetches the curated Google Sheet, KTC devy values, NFLMDB big board, and FP devy rankings.
-// The sheet is the source of truth for ranking order; KTC remains a comparison signal.
+// Fetches the curated Google Sheet, NFLMDB big board, and FP devy rankings.
+// The sheet is the source of truth for ranking order. KeepTradeCut is not pulled
+// (its terms forbid automated collection).
 // Safe to run repeatedly — fires async so the response returns immediately.
 router.post('/refresh/devy-rankings', adminGate, async (req, res) => {
   try {
@@ -468,7 +468,7 @@ router.post('/refresh/devy-rankings', adminGate, async (req, res) => {
     refreshDevyRankings()
       .then(r => console.log('[Admin] Devy rankings refresh complete', JSON.stringify(r)))
       .catch(err => console.error('[Admin] Devy rankings refresh error', err));
-    res.json({ ok: true, message: 'Devy rankings refresh started — Google Sheet + KTC + NFLMDB + FP will update within ~90 seconds' });
+    res.json({ ok: true, message: 'Devy rankings refresh started — Google Sheet + NFLMDB + FP will update within ~90 seconds' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

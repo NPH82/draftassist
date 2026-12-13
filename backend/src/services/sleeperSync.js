@@ -7,7 +7,7 @@
  *    Upserts every QB/RB/WR/TE player from Sleeper's /players/nfl into our DB.
  *    On insert: sets name, position, sleeperId, team, age, injuryStatus.
  *    On update: only refreshes team, age, injuryStatus — never overwrites
- *    ktcValue / fantasyProsValue / dasScore already set by scrapers.
+ *    marketValue / fantasyProsValue / dasScore already set by the value refreshes.
  *
  *  syncSleeperIds()
  *    For players already in our DB that are missing a sleeperId (e.g. manually
@@ -76,7 +76,6 @@ async function importSleeperPlayers() {
         team: sp.team || null,
         age: sp.age || null,
         currentInjuryStatus: sp.injury_status || 'Active',
-        ktcValue: 0,
         fantasyProsValue: 0,
       });
       created++;
@@ -195,9 +194,7 @@ async function importDevyPlayers() {
         college: sp.college || null,
         isDevy: true,
         isRookie: false,  // not a current-year rookie — still in college
-        ktcValue: 0,
         fantasyProsValue: 0,
-        devyKtcValue: 0,
       });
       created++;
     }

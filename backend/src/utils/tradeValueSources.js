@@ -6,7 +6,8 @@
  *     Datawrapper embeds (Name, Age, Team, Trade Value, SF Value | TEP Value, Value Change);
  *     rookie pick tables are plain HTML tables (Pick, 1QB, SF).
  *   - DynastyProcess values.csv (open data, GPL-3.0, updated weekly).
- *   - KeepTradeCut values already stored on Player.ktcValue (no new KTC fetching here).
+ *   KeepTradeCut is not fetched or stored: its terms forbid automated collection, so the app only
+ *   links to the KTC trade calculator for the user to check a trade there.
  *
  * Network access and persistence live in services/tradeValueService.js so that
  * everything in this file can be unit tested with fixtures.
@@ -604,9 +605,8 @@ function maxOf(values) {
 /**
  * Build the per-request valuation context for one league's settings.
  * fpSnapshot / dpSnapshot: { label, players: [{ sleeperId, ... }], picks: [{ year, picks }] }
- * ktcTop: highest stored KTC value (for percent-of-top comparisons).
  */
-function buildValueContext({ fpSnapshot = null, dpSnapshot = null, ktcTop = 0, settings = leagueValueSettings({}) } = {}) {
+function buildValueContext({ fpSnapshot = null, dpSnapshot = null, settings = leagueValueSettings({}) } = {}) {
   const fpMap = new Map();
   const dpMap = new Map();
   for (const p of fpSnapshot?.players || []) if (p.sleeperId) fpMap.set(String(p.sleeperId), p);
@@ -619,7 +619,7 @@ function buildValueContext({ fpSnapshot = null, dpSnapshot = null, ktcTop = 0, s
     dpMap,
     fpPicks: fpSnapshot?.picks || [],
     dpPicks: dpSnapshot?.picks || [],
-    tops: { fantasypros: fpTop, dynastyprocess: dpTop, ktc: Number(ktcTop) || 0 },
+    tops: { fantasypros: fpTop, dynastyprocess: dpTop },
     labels: { fantasypros: fpSnapshot?.label || null, dynastyprocess: dpSnapshot?.label || null },
   };
 }
@@ -629,11 +629,11 @@ function pctOfTop(value, top) {
   return Math.round((value / top) * 100);
 }
 
-const SOURCE_NAMES = { fantasypros: 'FantasyPros', dynastyprocess: 'DynastyProcess', ktc: 'KTC' };
+const SOURCE_NAMES = { fantasypros: 'FantasyPros', dynastyprocess: 'DynastyProcess' };
 
 /**
  * Compare a player's value across sites as a percent of each site's top player in this format.
- * Raw scales differ (FP ~0-100, DP and KTC ~0-10,000), so percent-of-top is the comparable number.
+ * Raw scales differ (FP ~0-100, DP ~0-10,000), so percent-of-top is the comparable number.
  */
 function compareSources(raw = {}, tops = {}) {
   const pct = {};
@@ -675,7 +675,6 @@ function resolvePlayerValues(player, ctx) {
   const dp = dpEntryValue(dpEntry, ctx.settings);
   if (fp > 0) raw.fantasypros = fp;
   if (dp > 0) raw.dynastyprocess = dp;
-  if (Number(player.ktcValue) > 0) raw.ktc = Number(player.ktcValue);
   const comparison = compareSources(raw, ctx.tops);
 
   let primary = null;
@@ -688,6 +687,41 @@ function resolvePlayerValues(player, ctx) {
     primarySource = 'dynastyprocess';
   }
   return { primary, primarySource, raw, comparison };
+}
+
+// ── App-wide market value (replaces the old KTC values) ─────────────────────
+
+const MARKET_SCALE = 10000;
+const MARKET_SETTINGS = { superflex: true, tePremium: 0 };
+
+/**
+ * One league-independent dynasty value per player, on a 0-10,000 scale, for the parts of the app
+ * that rank or tier players outside a specific league's trade (draft board, Team check-up, devy
+ * pool). FantasyPros chart first, DynastyProcess for players not on the chart, both in superflex
+ * as a percent of that site's top player. Rank 1 = highest value.
+ * Returns [{ sleeperId, value, rank, source }].
+ */
+function marketValues(fpSnapshot, dpSnapshot, settings = MARKET_SETTINGS) {
+  const ctx = buildValueContext({ fpSnapshot, dpSnapshot, settings });
+  const ids = new Set([...ctx.fpMap.keys(), ...ctx.dpMap.keys()]);
+  const out = [];
+  for (const id of ids) {
+    const fp = fpEntryValue(ctx.fpMap.get(id), settings);
+    const dp = dpEntryValue(ctx.dpMap.get(id), settings);
+    let value = 0;
+    let source = null;
+    if (fp > 0 && ctx.tops.fantasypros > 0) {
+      value = Math.round((fp / ctx.tops.fantasypros) * MARKET_SCALE);
+      source = 'fantasypros';
+    } else if (dp > 0 && ctx.tops.dynastyprocess > 0) {
+      value = Math.round((dp / ctx.tops.dynastyprocess) * MARKET_SCALE);
+      source = 'dynastyprocess';
+    }
+    if (value > 0) out.push({ sleeperId: id, value, source });
+  }
+  out.sort((a, b) => b.value - a.value || a.sleeperId.localeCompare(b.sleeperId));
+  out.forEach((row, i) => { row.rank = i + 1; });
+  return out;
 }
 
 /**
@@ -765,6 +799,8 @@ module.exports = {
   parseDynastyProcessCsv,
   groupPicksByYear,
   matchRowsToPlayers,
+  MARKET_SCALE,
+  marketValues,
   parseDynastyProcessIds,
   buildKnownSleeperIds,
   leagueValueSettings,

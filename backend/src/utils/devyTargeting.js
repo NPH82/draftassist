@@ -198,12 +198,10 @@ function computeDevyNeeds(myDevyRows, { targets = DEFAULT_DEVY_TARGETS, graduati
   return { held, needs, targets: { ...targets } };
 }
 
-/** Dynasty value on a 0-100 scale: master board first, then KTC devy value, then sheet rank. */
+/** Dynasty value on a 0-100 scale: master board first, then sheet rank. */
 function devyBaseValue(row) {
   const master = Number(row?.masterBoardValue);
   if (Number.isFinite(master) && master > 0) return master;
-  const ktc = Number(row?.devyKtcValue || 0);
-  if (ktc > 0) return Math.min(100, ktc / 100);
   const sheetRank = Number(row?.sheetRank);
   if (Number.isFinite(sheetRank) && sheetRank > 0) return 90 * (0.985 ** (sheetRank - 1));
   return 0;

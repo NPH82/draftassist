@@ -50,10 +50,10 @@ async function getDynastyLeaguesAcrossSeasons(userId, seasons = buildLookbackSea
 
 function deriveMarketRank(player = {}, pick) {
   if (Number.isFinite(player.fantasyProsRank) && player.fantasyProsRank > 0) return player.fantasyProsRank;
-  if (Number.isFinite(player.ktcRank) && player.ktcRank > 0) return player.ktcRank;
-  if (Number.isFinite(player.ktcValue) && player.ktcValue > 0) {
+  if (Number.isFinite(player.marketRank) && player.marketRank > 0) return player.marketRank;
+  if (Number.isFinite(player.marketValue) && player.marketValue > 0) {
     // Rough value->rank proxy when explicit ranks are missing.
-    return Math.max(1, Math.round(220 - (player.ktcValue / 45)));
+    return Math.max(1, Math.round(220 - (player.marketValue / 45)));
   }
   // No market ranking available.
   return null;
@@ -123,7 +123,7 @@ async function ingestDraft(draftId, picks, rosterUserMap = {}, meta = {}) {
   const pickPlayerIds = [...new Set(picks.map(p => p.player_id).filter(Boolean))];
   const playerDocs = pickPlayerIds.length
     ? await Player.find({ sleeperId: { $in: pickPlayerIds } })
-      .select('sleeperId fantasyProsRank ktcRank ktcValue')
+      .select('sleeperId fantasyProsRank marketRank marketValue')
       .lean()
     : [];
   const playerValueMap = Object.fromEntries(playerDocs.map(p => [p.sleeperId, p]));
