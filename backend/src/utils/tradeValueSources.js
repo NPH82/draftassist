@@ -480,36 +480,47 @@ function groupPicksByYear(picks = []) {
 
 /**
  * Match source rows ({ name, position, team }) to app players ({ sleeperId, name, position, team, isDevy }).
- * A row matches only when name + position leave exactly one candidate (team breaks ties).
- * Nothing is guessed: everything else is returned as unmatched or ambiguous.
+ * App records are grouped by Sleeper ID first, because the same Sleeper player can have more than
+ * one record (an old seed or devy record that later got the same Sleeper ID). Those all point to one
+ * player, so they count as one candidate.
+ * A row matches only when name + position leave exactly one Sleeper ID (NFL over devy, then team
+ * breaks ties). Nothing is guessed: everything else is returned as unmatched or ambiguous.
  */
 function matchRowsToPlayers(rows = [], players = []) {
+  // name -> sleeperId -> { sleeperId, positions, teams, anyNfl }
   const index = new Map();
   for (const p of players) {
     if (!p || !p.sleeperId || !p.name) continue;
     const key = normalizePlayerName(p.name);
-    if (!index.has(key)) index.set(key, []);
-    index.get(key).push(p);
+    if (!index.has(key)) index.set(key, new Map());
+    const byId = index.get(key);
+    const id = String(p.sleeperId);
+    if (!byId.has(id)) byId.set(id, { sleeperId: id, positions: new Set(), teams: new Set(), anyNfl: false });
+    const group = byId.get(id);
+    group.positions.add(String(p.position || '').toUpperCase());
+    const team = normalizeTeam(p.team);
+    if (team) group.teams.add(team);
+    if (!p.isDevy) group.anyNfl = true;
   }
 
   const matched = [];
   const unmatched = [];
   const ambiguous = [];
   for (const row of rows) {
-    const all = index.get(normalizePlayerName(row.name)) || [];
-    let candidates = all.filter(p => String(p.position || '').toUpperCase() === row.position);
+    const byId = index.get(normalizePlayerName(row.name));
+    let candidates = byId ? [...byId.values()].filter(g => g.positions.has(row.position)) : [];
     if (candidates.length > 1) {
-      const nfl = candidates.filter(p => !p.isDevy);
+      const nfl = candidates.filter(g => g.anyNfl);
       if (nfl.length > 0) candidates = nfl;
     }
     if (candidates.length > 1 && row.team) {
-      const sameTeam = candidates.filter(p => normalizeTeam(p.team) === row.team);
+      const sameTeam = candidates.filter(g => g.teams.has(row.team));
       if (sameTeam.length > 0) candidates = sameTeam;
     }
     if (candidates.length === 1) {
-      matched.push({ ...row, sleeperId: String(candidates[0].sleeperId) });
+      matched.push({ ...row, sleeperId: candidates[0].sleeperId });
     } else if (candidates.length > 1) {
-      ambiguous.push({ name: row.name, position: row.position, team: row.team, candidates: candidates.map(c => String(c.sleeperId)) });
+      ambiguous.push({ name: row.name, position: row.position, team: row.team, candidates: candidates.map(c => c.sleeperId) });
     } else {
       unmatched.push({ name: row.name, position: row.position, team: row.team });
     }
@@ -683,6 +694,7 @@ function sourceMeta(snapshot, { now = new Date(), kind } = {}) {
     unmatchedCount: (snapshot.unmatched || []).length,
     ambiguousCount: (snapshot.ambiguous || []).length,
     unmatchedSample: (snapshot.unmatched || []).slice(0, 25).map(u => `${u.name} (${u.position})`),
+    ambiguousSample: (snapshot.ambiguous || []).slice(0, 25).map(u => `${u.name} (${u.position})`),
   };
 }
 
