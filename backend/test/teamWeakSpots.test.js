@@ -170,8 +170,13 @@ test('findTradeIdeas words partner lineup changes plainly', () => {
   ];
   const analysis = tw.analyzeLeague({ teams, slots: ['QB', 'TE', 'WR'], scoreOf });
   const weakSpots = tw.findWeakSpots(analysis, 'me');
-  const ideas = tw.findTradeIdeas(analysis, { ownerId: 'me', weakSpots, scoreOf, valueOf, minGain: 1 });
+  const ideas = tw.findTradeIdeas(analysis, { ownerId: 'me', weakSpots, scoreOf, valueOf, minGain: 1, perGivePlayer: 10 });
   const text = ideas.flatMap(i => i.reasons).join('\n');
+  // With a cap of one, no player of yours is offered twice.
+  const capped = tw.findTradeIdeas(analysis, { ownerId: 'me', weakSpots, scoreOf, valueOf, minGain: 1, perGivePlayer: 1 });
+  const sent = capped.flatMap(i => i.give.map(g => g.sleeperId));
+  assert.equal(new Set(sent).size, sent.length);
+  assert.ok(capped.length < ideas.length);
   assert.match(text, /lineup also improves \(\+/);
   assert.match(text, /This manager's lineup drops \d/);
   assert.doesNotMatch(text, /drops -/);

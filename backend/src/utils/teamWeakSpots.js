@@ -276,12 +276,12 @@ function ageOf(p) {
  *   minGain     smallest lineup gain worth suggesting (in scoreOf units)
  *   pickForGap  (valueGap) => { label, fpValue } or null, to top up a light package
  *   unit        label for scoreOf units ('pts/wk' or 'value')
- *   maxIdeas, perPartner
+ *   maxIdeas, perPartner, perGivePlayer (ideas that may send the same player of yours)
  */
 function findTradeIdeas(analysis, opts = {}) {
   const {
     ownerId, weakSpots = [], scoreOf, valueOf, minGain = 1,
-    pickForGap = null, unit = 'pts/wk', maxIdeas = 6, perPartner = 2, candidatesPerPartner = 3,
+    pickForGap = null, unit = 'pts/wk', maxIdeas = 6, perPartner = 2, perGivePlayer = 2, candidatesPerPartner = 3,
   } = opts;
   const me = analysis.teams.find(t => t.ownerId === ownerId);
   if (!me || weakSpots.length === 0) return [];
@@ -324,11 +324,11 @@ function findTradeIdeas(analysis, opts = {}) {
           const fair = fairness(giveValue, targetValue);
           const fillsTheirNeed = give.some(g => partnerNeeds.has(g.position));
           const youngGive = give.some(g => ageOf(g) !== null && ageOf(g) <= YOUNG_AGE + 1);
-          const appeal = (theirNet >= 0 ? 0.3 : -Math.min(0.6, Math.abs(theirNet) / Math.max(1, partner.lineup.total) * 10))
+          const appeal = (theirNet >= 0 ? 0.3 : -Math.min(0.4, Math.abs(theirNet) / Math.max(1, partner.lineup.total) * 10))
             + (fillsTheirNeed ? 0.3 : 0)
             + (rebuilding && (youngGive || pick) ? 0.25 : 0)
             + (rebuilding && theirNet < 0 ? 0.2 : 0);
-          const score = myNet / Math.max(1, spot.leagueMedian || 1)
+          const score = 1.5 * (myNet / Math.max(1, spot.leagueMedian || 1))
             + appeal
             - fair.deltaPercent / 100
             - (pick ? 0.05 : 0)
@@ -360,17 +360,22 @@ function findTradeIdeas(analysis, opts = {}) {
     }
   }
 
-  // Best first; one idea per target player; at most `perPartner` ideas per manager.
+  // Best first; one idea per target player; at most `perPartner` ideas per manager and
+  // `perGivePlayer` ideas that send the same player of yours, so the list has real options.
   ideas.sort((a, b) => b.score - a.score);
   const seenTargets = new Set();
   const perPartnerCount = {};
+  const giveCount = {};
   const picked = [];
   for (const idea of ideas) {
     const tid = idOf(idea.get[0]);
     const pid = idea.partner.ownerId;
+    const gids = idea.give.map(idOf);
     if (seenTargets.has(tid) || (perPartnerCount[pid] || 0) >= perPartner) continue;
+    if (gids.some(g => (giveCount[g] || 0) >= perGivePlayer)) continue;
     seenTargets.add(tid);
     perPartnerCount[pid] = (perPartnerCount[pid] || 0) + 1;
+    for (const g of gids) giveCount[g] = (giveCount[g] || 0) + 1;
     picked.push(idea);
     if (picked.length >= maxIdeas) break;
   }
