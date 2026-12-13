@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const rankingSnapshotSchema = new mongoose.Schema({
   playerId: { type: String, required: true, index: true },  // Sleeper player ID or our Player._id
   playerName: String,
+  // 'ktc' stays only so older stored snapshots still validate; KeepTradeCut is no longer pulled.
   source: { type: String, enum: ['ktc', 'fantasypros', 'underdog'], required: true },
   value: Number,
   rank: Number,

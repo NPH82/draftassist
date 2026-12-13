@@ -3,15 +3,14 @@ import { getDraftTrades } from '../../services/api';
 import { valueSourceHeadline, valueSourceWarnings, assetValueDetail, tradeDifferenceNotes } from '../../utils/tradeValueDisplay';
 
 const fmt    = (n) => Math.round(n || 0).toLocaleString();
-const fmtKtc = (n) => n > 0 ? Math.round(n).toLocaleString() : null;
 // Returns a short display string showing available value sources
 function assetValueLabel(asset) {
   const fp  = asset.fpValue  > 0 ? `${asset.fpValue} FP`  : null;
-  // For players, prefer raw ktcValue; for picks use ktcValue attached to asset
-  const ktcRaw = asset.ktcValue > 0 ? asset.ktcValue : null;
-  const ktc = ktcRaw ? `${Math.round(ktcRaw).toLocaleString()} KTC` : null;
-  if (fp && ktc) return `${fp} / ${ktc}`;
-  return fp || ktc || '';
+  // Market value: FantasyPros trade chart, else DynastyProcess, on a 0-10,000 scale.
+  const marketRaw = asset.marketValue > 0 ? asset.marketValue : null;
+  const market = marketRaw ? `${Math.round(marketRaw).toLocaleString()} market` : null;
+  if (fp && market) return `${fp} / ${market}`;
+  return fp || market || '';
 }
 
 /**
@@ -274,14 +273,14 @@ function PickValueBar({ ourPick, theirPick, direction }) {
   const theirPct = (theirFp / maxVal) * 100;
   const accentColor = direction === 'up' ? 'var(--green, #22c55e)' : 'var(--yellow, #eab308)';
 
-  const ourKtc   = ourPick.ktcValue   > 0 ? ` / ${Math.round(ourPick.ktcValue).toLocaleString()} KTC`   : '';
-  const theirKtc = theirPick.ktcValue > 0 ? ` / ${Math.round(theirPick.ktcValue).toLocaleString()} KTC` : '';
+  const ourMarket   = ourPick.marketValue   > 0 ? ` / ${Math.round(ourPick.marketValue).toLocaleString()} market`   : '';
+  const theirMarket = theirPick.marketValue > 0 ? ` / ${Math.round(theirPick.marketValue).toLocaleString()} market` : '';
 
   return (
     <div style={{ marginTop: '0.4rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--text-muted)', marginBottom: '0.15rem' }}>
-        <span>Your {ourPick.label} <span style={{ color: 'var(--text-secondary)' }}>({ourFp} FP{ourKtc})</span></span>
-        <span>Their {theirPick.label} <span style={{ color: 'var(--text-secondary)' }}>({theirFp} FP{theirKtc})</span></span>
+        <span>Your {ourPick.label} <span style={{ color: 'var(--text-secondary)' }}>({ourFp} FP{ourMarket})</span></span>
+        <span>Their {theirPick.label} <span style={{ color: 'var(--text-secondary)' }}>({theirFp} FP{theirMarket})</span></span>
       </div>
       <div style={{ display: 'flex', gap: 3, height: 5, borderRadius: 3, overflow: 'hidden', background: 'var(--bg-secondary)' }}>
         <div style={{ width: `${ourPct}%`, background: 'var(--text-muted)', borderRadius: 3 }} />

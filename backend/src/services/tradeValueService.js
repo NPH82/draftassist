@@ -3,7 +3,8 @@
  * Downloads, matches, stores and serves trade values from:
  *   - FantasyPros Dynasty Trade Value Chart (latest monthly article)
  *   - DynastyProcess values.csv (weekly open data)
- * KTC values are the ones already stored on Player.ktcValue; nothing new is fetched from KTC.
+ * KeepTradeCut is never fetched (its terms forbid automated collection); the UI only links to
+ * its trade calculator.
  *
  * Refresh is checked daily. If a fetch fails, the last good snapshot stays in use, and
  * when no snapshot exists the trade engine falls back to its built-in values.
@@ -22,7 +23,7 @@ const HEADERS = {
 };
 
 // In-memory copy of the latest snapshots so trade requests don't hit the DB each time.
-const cache = { fantasypros: null, dynastyprocess: null, ktcTop: 0, loadedAt: null };
+const cache = { fantasypros: null, dynastyprocess: null, loadedAt: null };
 
 function defaultDeps() {
   return {
@@ -219,14 +220,35 @@ async function refreshTradeValues({ force = false, deps = defaultDeps() } = {}) 
   const fp = await refreshSource('fantasypros', fetchFantasyProsChart, { force, deps, loadKnownIds });
   const dp = await refreshSource('dynastyprocess', fetchDynastyProcessValues, { force, deps, loadKnownIds });
   await loadCache(deps);
-  return { fantasypros: fp, dynastyprocess: dp };
+  const market = await syncMarketValues(deps);
+  return { fantasypros: fp, dynastyprocess: dp, market };
+}
+
+/**
+ * Write each player's app-wide market value (FantasyPros chart, else DynastyProcess; superflex,
+ * 0-10,000) onto Player.marketValue / marketRank / marketValueSource, and clear it for players
+ * no longer on either source. Every record with that Sleeper ID gets the same value.
+ */
+async function syncMarketValues(deps = defaultDeps()) {
+  const rows = src.marketValues(cache.fantasypros, cache.dynastyprocess);
+  if (rows.length === 0) return { updated: 0, cleared: 0, skipped: 'no values loaded' };
+  const ops = rows.map(r => ({
+    updateMany: {
+      filter: { sleeperId: r.sleeperId },
+      update: { $set: { marketValue: r.value, marketRank: r.rank, marketValueSource: r.source } },
+    },
+  }));
+  await deps.Player.bulkWrite(ops, { ordered: false });
+  const cleared = await deps.Player.updateMany(
+    { sleeperId: { $nin: rows.map(r => r.sleeperId) }, marketValue: { $gt: 0 } },
+    { $set: { marketValue: 0, marketRank: null, marketValueSource: null } },
+  );
+  return { updated: rows.length, cleared: Number(cleared?.modifiedCount || 0) };
 }
 
 async function loadCache(deps = defaultDeps()) {
   const docs = await deps.Snapshot.find({}).lean();
   for (const doc of docs) cache[doc.source] = doc;
-  const top = await deps.Player.findOne({ ktcValue: { $gt: 0 } }).sort({ ktcValue: -1 }).select('ktcValue').lean();
-  cache.ktcTop = Number(top?.ktcValue || 0);
   cache.loadedAt = deps.now();
   return cache;
 }
@@ -237,7 +259,6 @@ function getValueContext(league = {}, { teams } = {}) {
   return src.buildValueContext({
     fpSnapshot: cache.fantasypros,
     dpSnapshot: cache.dynastyprocess,
-    ktcTop: cache.ktcTop,
     settings,
   });
 }
@@ -248,9 +269,8 @@ function getValueSourcesMeta(league = null, now = new Date()) {
     fantasypros: src.sourceMeta(cache.fantasypros, { now, kind: 'fantasypros' }),
     dynastyprocess: src.sourceMeta(cache.dynastyprocess, { now, kind: 'dynastyprocess' }),
     ktc: {
-      available: cache.ktcTop > 0,
-      label: 'Stored KTC values',
-      note: 'KeepTradeCut values already in the app; open the KTC calculator to check a trade there.',
+      label: 'KeepTradeCut',
+      note: 'Not pulled into the app (KTC does not allow automated collection); open the KTC calculator to check a trade there.',
       calculatorUrl: 'https://keeptradecut.com/trade-calculator',
     },
     dynastyProcessCalculatorUrl: 'https://calc.dynastyprocess.com/',
@@ -262,7 +282,6 @@ function getValueSourcesMeta(league = null, now = new Date()) {
 function _setCacheForTests(next = {}) {
   cache.fantasypros = next.fantasypros || null;
   cache.dynastyprocess = next.dynastyprocess || null;
-  cache.ktcTop = next.ktcTop || 0;
 }
 
 module.exports = {
@@ -273,6 +292,7 @@ module.exports = {
   fetchFantasyProsChart,
   fetchDynastyProcessValues,
   refreshTradeValues,
+  syncMarketValues,
   loadCache,
   getValueContext,
   getValueSourcesMeta,

@@ -13,7 +13,7 @@ const OUTLOOK_LABELS = {
 };
 
 function estimatedValueFromProfile(player = {}) {
-  if (player.ktcValue || player.fantasyProsValue) return player.ktcValue || player.fantasyProsValue || 0;
+  if (player.marketValue || player.fantasyProsValue) return player.marketValue || player.fantasyProsValue || 0;
 
   const posBase = { QB: 5200, RB: 3600, WR: 3900, TE: 2800 };
   const base = posBase[player.position] || 3000;
@@ -31,7 +31,7 @@ function clamp(value, min, max) {
 }
 
 /**
- * playerMap: { sleeperId -> { age, ktcValue, fantasyProsValue, position } }
+ * playerMap: { sleeperId -> { age, marketValue, fantasyProsValue, position } }
  * picks: array of future pick objects from Sleeper
  * rosterPlayerIds: array of Sleeper player IDs on the roster
  */
@@ -91,9 +91,9 @@ function computeRosterMaturity(rosterPlayerIds, playerMap, futurePicks = []) {
   const youngCount = players.filter(p => (p.age || 0) <= 23).length;
   const agingCount = players.filter(p => (p.age || 0) >= 29).length;
 
-  // Top market metric players (KTC / FP-rank signals)
-  const topMetricCount = players.filter(p => ((p.ktcValue || 0) >= 6000) || ((p.fantasyProsRank || 9999) <= 24)).length;
-  const eliteCount = players.filter(p => ((p.ktcValue || 0) >= 7500) || ((p.fantasyProsRank || 9999) <= 12)).length;
+  // Top market metric players (trade-chart market value / FP-rank signals)
+  const topMetricCount = players.filter(p => ((p.marketValue || 0) >= 6000) || ((p.fantasyProsRank || 9999) <= 24)).length;
+  const eliteCount = players.filter(p => ((p.marketValue || 0) >= 7500) || ((p.fantasyProsRank || 9999) <= 12)).length;
 
   // Starter/proven quality depth across positions
   const incumbents = buildIncumbentProfiles(rosterPlayerIds, playerMap);
@@ -331,14 +331,14 @@ function isStarterProfile(player = {}) {
   if ((player.depthChartPosition || 0) === 1) return true;
   const rankCut = rankThresholdByPosition(player.position);
   if ((player.fantasyProsRank || 9999) <= rankCut) return true;
-  if ((player.ktcValue || 0) >= 5500) return true;
+  if ((player.marketValue || 0) >= 5500) return true;
   return false;
 }
 
 function isProvenProfile(player = {}) {
   const rankCut = Math.max(10, Math.floor(rankThresholdByPosition(player.position) * 0.65));
   if ((player.fantasyProsRank || 9999) <= rankCut) return true;
-  if ((player.ktcValue || 0) >= 6200) return true;
+  if ((player.marketValue || 0) >= 6200) return true;
   return false;
 }
 

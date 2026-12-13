@@ -25,7 +25,7 @@ function playerValue(p, ctx = null) {
     if (resolved.primary > 0) return resolved.primary;
   }
   if ((p.fantasyProsValue || 0) > 0) return p.fantasyProsValue;
-  if ((p.ktcValue || 0) > 0) return Math.round(p.ktcValue / 140);
+  if ((p.marketValue || 0) > 0) return Math.round(p.marketValue / 140);
   return 0;
 }
 

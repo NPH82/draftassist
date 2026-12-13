@@ -22,10 +22,11 @@ async function generateBuySellAlerts(rosterPlayerIds, playerMap, lookbackDays = 
     const player = playerMap[playerId];
     if (!player) continue;
 
-    // Get KTC snapshots for this player
+    // FantasyPros value snapshots for this player (saved by the daily rankings
+    // refresh). KeepTradeCut is not pulled: its terms forbid automated collection.
     const snapshots = await RankingSnapshot.find({
       playerId: { $in: [playerId, player.name] },
-      source: 'ktc',
+      source: 'fantasypros',
       snapshotDate: { $gte: cutoff },
     }).sort({ snapshotDate: 1 }).lean();
 
@@ -41,7 +42,7 @@ async function generateBuySellAlerts(rosterPlayerIds, playerMap, lookbackDays = 
       alerts.push({
         type: 'sell',
         player: { id: playerId, name: player.name, position: player.position },
-        message: `Sell high: ${player.name}'s KTC value up ${Math.round(changePct * 100)}% in ${lookbackDays} days`,
+        message: `Sell high: ${player.name}'s FantasyPros value up ${Math.round(changePct * 100)}% in ${lookbackDays} days`,
         changePct,
         lookbackDays,
       });
@@ -49,7 +50,7 @@ async function generateBuySellAlerts(rosterPlayerIds, playerMap, lookbackDays = 
       alerts.push({
         type: 'buy',
         player: { id: playerId, name: player.name, position: player.position },
-        message: `Buy low: ${player.name}'s KTC value down ${Math.round(Math.abs(changePct) * 100)}% in ${lookbackDays} days`,
+        message: `Buy low: ${player.name}'s FantasyPros value down ${Math.round(Math.abs(changePct) * 100)}% in ${lookbackDays} days`,
         changePct,
         lookbackDays,
       });

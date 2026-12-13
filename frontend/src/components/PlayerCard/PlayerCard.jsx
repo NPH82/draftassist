@@ -3,7 +3,7 @@ import { dasClass } from '../../utils/formatting';
 /**
  * PlayerCard -- compact mobile-first card for the draft board
  * Props:
- *   player: { name, position, team, age, dasScore, dasBreakdown, fantasyProsRank, ktcRank, ktcValue, fantasyProsValue, valueGap, availabilityProb, ... }
+ *   player: { name, position, team, age, dasScore, dasBreakdown, fantasyProsRank, marketRank, marketValue, fantasyProsValue, valueGap, availabilityProb, ... }
  *   isQueued: bool
  *   onQueue: () => void
  *   onViewTrades: () => void
@@ -64,8 +64,8 @@ export default function PlayerCard({ player, isQueued, onQueue, onViewTrades, sh
           <span className="font-semibold">{player.fantasyProsRank ? `#${player.fantasyProsRank}` : '--'}</span>
         </span>
         <span>
-          <span className="text-muted">KTC:</span>{' '}
-          <span className="font-semibold">{player.ktcValue ? player.ktcValue.toLocaleString() : '--'}</span>
+          <span className="text-muted" title="FantasyPros trade chart, else DynastyProcess (0-10,000)">Market:</span>{' '}
+          <span className="font-semibold">{player.marketValue ? player.marketValue.toLocaleString() : '--'}</span>
         </span>
         {player.underdogAdp && (
           <span>

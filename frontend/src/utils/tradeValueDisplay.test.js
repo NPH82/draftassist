@@ -15,10 +15,11 @@ const flagged = {
 
 describe('siteName and siteValuesLine', () => {
   it('names sites and lists values in a fixed order', () => {
-    expect(siteName('ktc')).toBe('KTC');
+    expect(siteName('fantasypros')).toBe('FantasyPros');
     expect(siteName('other')).toBe('other');
+    // KeepTradeCut values are no longer pulled, so a stray ktc value is not shown.
     expect(siteValuesLine({ ktc: 9800, fantasypros: 51, dynastyprocess: 10000 }))
-      .toBe('FantasyPros 51 · DynastyProcess 10,000 · KTC 9,800');
+      .toBe('FantasyPros 51 · DynastyProcess 10,000');
     expect(siteValuesLine({ fantasypros: 37.5, ktc: 0, dynastyprocess: 'x' })).toBe('FantasyPros 37.5');
     expect(siteValuesLine(null)).toBe('');
   });

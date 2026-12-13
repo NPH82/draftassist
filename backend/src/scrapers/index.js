@@ -5,7 +5,6 @@
 
 const fantasyProsScraper = require('./fantasyProsScraper');
 const googleSheetDevyScraper = require('./googleSheetDevyScraper');
-const keepTradeCutScraper = require('./keepTradeCutScraper');
 const nflMockDraftScraper = require('./nflMockDraftScraper');
 const ourLadsScraper = require('./ourLadsScraper');
 const pfrScraper = require('./pfrScraper');
@@ -26,11 +25,12 @@ async function runScraper(name, fn) {
   }
 }
 
-// Daily rankings refresh (FantasyPros, KTC, Underdog ADP)
+// Daily rankings refresh (FantasyPros, Underdog ADP)
 async function refreshDailyRankings() {
-  const [fp, ktc, udg] = await Promise.all([
+  // KeepTradeCut is not pulled: its terms forbid automated collection. Player market values
+  // come from the FantasyPros trade chart and DynastyProcess (tradeValueService.syncMarketValues).
+  const [fp, udg] = await Promise.all([
     runScraper('FantasyPros', fantasyProsScraper.fetchDynastyRankings),
-    runScraper('KTC', keepTradeCutScraper.fetchDynastyValues),
     runScraper('Underdog', underdogScraper.fetchAdp),
   ]);
 
@@ -53,25 +53,6 @@ async function refreshDailyRankings() {
     }
   }
 
-  // Persist KTC values
-  if (ktc.ok && ktc.data.length > 0) {
-    const snapshots = ktc.data.map(p => ({
-      playerId: p.sleeperId || p.name,
-      playerName: p.name,
-      source: 'ktc',
-      value: p.value,
-      rank: p.rank,
-    }));
-    await RankingSnapshot.insertMany(snapshots, { ordered: false }).catch(() => {});
-    for (const p of ktc.data) {
-      await Player.findOneAndUpdate(
-        { name: { $regex: new RegExp(`^${p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') } },
-        { ktcValue: p.value, ktcRank: p.rank, lastUpdated: new Date() },
-        { upsert: false }
-      ).catch(() => {});
-    }
-  }
-
   // Persist Underdog ADP
   if (udg.ok && udg.data.length > 0) {
     for (const p of udg.data) {
@@ -83,7 +64,7 @@ async function refreshDailyRankings() {
     }
   }
 
-  return { fp: fp.ok, ktc: ktc.ok, udg: udg.ok };
+  return { fp: fp.ok, udg: udg.ok };
 }
 
 // Weekly depth chart refresh (OurLads)
@@ -171,8 +152,6 @@ function sanitizeDevyName(name) {
 function scoreDevyRecord(record = {}) {
   return (
     (record.sheetRank ? 100000 - record.sheetRank : 0) +
-    (record.devyKtcRank ? 50000 - record.devyKtcRank : 0) +
-    Number(record.devyKtcValue || 0) +
     (record.bigBoardRank ? 5000 - record.bigBoardRank : 0) +
     (record.sleeperId ? 250 : 0) +
     (record.college ? 25 : 0)
@@ -181,7 +160,7 @@ function scoreDevyRecord(record = {}) {
 
 async function dedupeDevyPlayers() {
   const records = await Player.find({ isDevy: true })
-    .select('_id name position college devyClass devyKtcValue devyKtcRank devyFpRank bigBoardRank sheetRank sheetRating sheetAvgOvrRank sleeperId athletics dataSource masterBoardRank masterBoardValue masterBoardTier masterBoardClassRank masterBoardFlags masterBoardNotes masterBoardSource')
+    .select('_id name position college devyClass devyFpRank bigBoardRank sheetRank sheetRating sheetAvgOvrRank sleeperId athletics dataSource masterBoardRank masterBoardValue masterBoardTier masterBoardClassRank masterBoardFlags masterBoardNotes masterBoardSource')
     .lean();
 
   const groups = new Map();
@@ -204,8 +183,6 @@ async function dedupeDevyPlayers() {
       position: primary.position,
       college: primary.college || null,
       devyClass: primary.devyClass || null,
-      devyKtcValue: primary.devyKtcValue || null,
-      devyKtcRank: primary.devyKtcRank || null,
       devyFpRank: primary.devyFpRank || null,
       bigBoardRank: primary.bigBoardRank || null,
       sheetRank: primary.sheetRank || null,
@@ -223,8 +200,6 @@ async function dedupeDevyPlayers() {
       if (!merged.sheetRank && record.sheetRank) merged.sheetRank = record.sheetRank;
       if (!merged.sheetRating && record.sheetRating) merged.sheetRating = record.sheetRating;
       if (!merged.sheetAvgOvrRank && record.sheetAvgOvrRank) merged.sheetAvgOvrRank = record.sheetAvgOvrRank;
-      if (!merged.devyKtcRank && record.devyKtcRank) merged.devyKtcRank = record.devyKtcRank;
-      if (!merged.devyKtcValue && record.devyKtcValue) merged.devyKtcValue = record.devyKtcValue;
       if (!merged.bigBoardRank && record.bigBoardRank) merged.bigBoardRank = record.bigBoardRank;
       if (!merged.devyFpRank && record.devyFpRank) merged.devyFpRank = record.devyFpRank;
       if (!merged.college && record.college) merged.college = record.college;
@@ -250,11 +225,11 @@ async function dedupeDevyPlayers() {
 }
 
 /**
- * Refresh devy (college prospect) rankings from four sources:
- *   1. KeepTradeCut API  — value/rank comparison for fantasy-relevant devy assets
- *   2. NFL Mock Draft DB  — draft projection and college metadata
- *   3. FantasyPros       — supplementary devy rank
- *   4. Google Sheet      — source of truth for ranking order and all-position inclusion
+ * Refresh devy (college prospect) rankings from three sources:
+ *   1. NFL Mock Draft DB  — draft projection and college metadata
+ *   2. FantasyPros       — supplementary devy rank
+ *   3. Google Sheet      — source of truth for ranking order and all-position inclusion
+ * (KeepTradeCut devy values are no longer pulled: KTC's terms forbid automated collection.)
  *
  * Unlike the old version this function UPSERTS new records so the devy pool
  * is seeded from real rankings data rather than relying on Sleeper alone.
@@ -275,15 +250,14 @@ async function refreshDevyRankings() {
   }
 
   // Fetch all sources in parallel; failures are non-fatal
-  const [ktcResult, nflmdbResult, fpResult, sheetResult] = await Promise.all([
-    runScraper('KTC-Devy', keepTradeCutScraper.fetchDevyValues),
+  const [nflmdbResult, fpResult, sheetResult] = await Promise.all([
     runScraper('NFLMDB-BigBoard', () => nflMockDraftScraper.fetchBigBoard(devyYear)),
     runScraper('FP-Devy', fantasyProsScraper.fetchDevyRankings),
     runScraper('GoogleSheet-Devy', googleSheetDevyScraper.fetchDevyRankingsSheet),
   ]);
 
-  if (!ktcResult.ok && !nflmdbResult.ok && !sheetResult.ok) {
-    return { ok: false, error: 'KTC, NFLMDB, and GoogleSheet all failed — no devy data available' };
+  if (!nflmdbResult.ok && !sheetResult.ok) {
+    return { ok: false, error: 'NFLMDB and GoogleSheet both failed — no devy data available' };
   }
 
   // Build lookup maps keyed by normalised name
@@ -305,72 +279,7 @@ async function refreshDevyRankings() {
   let created = 0;
   let updated = 0;
 
-  // ── Pass 1: KTC is primary ──────────────────────────────────────────────
-  for (const p of (ktcResult.data || [])) {
-    if (!p.name || !DEVY_SKILL_POSITIONS.has(p.position)) continue;
-
-    const cleanName = sanitizeDevyName(p.name);
-
-    const key = devyNorm(cleanName);
-    const nflmdb = nflmdbMap[key] || {};
-    const fp = fpMap[key] || {};
-
-    const escapedName = cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const existing = await Player.findOne({
-      name: { $regex: new RegExp(`^${escapedName}$`, 'i') },
-    }).lean();
-
-    const devyClass = p.devyClass || nflmdb.devyClass || null;
-    const college   = nflmdb.college || p.college || null;
-
-    if (existing) {
-      // Never promote a known veteran (years_exp > 0) to isDevy
-      if (existing.isDevy === false && existing.team) {
-        // Active NFL player — skip
-        continue;
-      }
-      const setFields = {
-        name: cleanName,
-        position: p.position,
-        devyKtcValue: p.value,
-        devyKtcRank: p.rank || null,
-        isDevy: true,
-        isRookie: false,
-        lastUpdated: new Date(),
-      };
-      if (devyClass)              setFields.devyClass    = devyClass;
-      if (college)                setFields.college      = college;
-      if (nflmdb.bigBoardRank)    setFields.bigBoardRank = nflmdb.bigBoardRank;
-      if (fp.rank)                setFields.devyFpRank   = fp.rank;
-      await Player.updateOne({ _id: existing._id }, { $set: setFields });
-      updated++;
-    } else {
-      // Brand-new devy prospect — create record
-      try {
-        await Player.create({
-          name: cleanName,
-          position: p.position,
-          team: null,
-          college: college || null,
-          devyKtcValue: p.value,
-          devyKtcRank: p.rank || null,
-          devyClass: devyClass || null,
-          bigBoardRank: nflmdb.bigBoardRank || null,
-          devyFpRank: fp.rank || null,
-          isDevy: true,
-          isRookie: false,
-          ktcValue: 0,
-          fantasyProsValue: 0,
-          dataSource: 'devy-scrape',
-        });
-        created++;
-      } catch (e) {
-        // duplicate key or validation error — skip silently
-      }
-    }
-  }
-
-  // ── Pass 2: NFLMDB — augment existing devy players OR create when KTC missed them ─
+  // ── Pass 1: NFLMDB — augment existing devy players OR create new ones ─
   for (const p of (nflmdbResult.data || [])) {
     if (!p.name || !DEVY_SKILL_POSITIONS.has(p.position)) continue;
 
@@ -401,10 +310,9 @@ async function refreshDevyRankings() {
           },
         }
       ).catch(() => {});
-      // Only count as updated if KTC didn't already handle it
-      if (!ktcResult.ok) updated++;
+      updated++;
     } else {
-      // KTC failed or didn't have this player — create from NFLMDB
+      // New prospect — create from NFLMDB
       try {
         await Player.create({
           name: cleanName,
@@ -416,7 +324,6 @@ async function refreshDevyRankings() {
           devyFpRank: fp.rank || null,
           isDevy: true,
           isRookie: false,
-          ktcValue: 0,
           fantasyProsValue: 0,
           dataSource: 'devy-scrape',
         });
@@ -427,7 +334,7 @@ async function refreshDevyRankings() {
     }
   }
 
-  // ── Pass 3: Google Sheet — source of truth for rank order and all-position coverage ─
+  // ── Pass 2: Google Sheet — source of truth for rank order and all-position coverage ─
   for (const p of (sheetResult.data || [])) {
     if (!p.name || !p.position) continue;
 
@@ -475,7 +382,6 @@ async function refreshDevyRankings() {
           devyFpRank: fp.rank || null,
           isDevy: true,
           isRookie: false,
-          ktcValue: 0,
           fantasyProsValue: 0,
           dataSource: 'devy-scrape',
         });
@@ -520,7 +426,7 @@ async function refreshDevyRankings() {
 
   console.log(
     `[Scraper] refreshDevyRankings: ${created} created, ${updated} updated, ${deduped} deduped, ${graduated} graduated ` +
-    `| KTC: ${ktcResult.data?.length ?? 0} | NFLMDB: ${nflmdbResult.data?.length ?? 0}` +
+    `| NFLMDB: ${nflmdbResult.data?.length ?? 0}` +
     ` | FP: ${fpResult.data?.length ?? 0} | Sheet: ${sheetResult.data?.length ?? 0}`
   );
   return {
@@ -530,7 +436,6 @@ async function refreshDevyRankings() {
     deduped,
     graduated,
     sources: {
-      ktc:    { ok: ktcResult.ok,    count: ktcResult.data?.length ?? 0 },
       nflmdb: { ok: nflmdbResult.ok, count: nflmdbResult.data?.length ?? 0 },
       fp:     { ok: fpResult.ok,     count: fpResult.data?.length ?? 0 },
       sheet:  { ok: sheetResult.ok,  count: sheetResult.data?.length ?? 0 },

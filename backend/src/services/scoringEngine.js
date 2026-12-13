@@ -277,15 +277,15 @@ const VALUE_GAP_THRESHOLD = 5; // rank positions difference
 
 function detectValueGap(player) {
   const fpRank = player.fantasyProsRank;
-  const ktcRank = player.ktcRank;
-  if (!fpRank || !ktcRank) return null;
+  const marketRank = player.marketRank; // trade-chart order (FantasyPros chart, else DynastyProcess)
+  if (!fpRank || !marketRank) return null;
 
-  const diff = fpRank - ktcRank; // positive = KTC ranks higher, negative = FP ranks higher
+  const diff = fpRank - marketRank; // positive = trade charts rank higher, negative = FP rankings rank higher
   if (Math.abs(diff) < VALUE_GAP_THRESHOLD) return null;
 
   return {
     isGap: true,
-    favors: diff > 0 ? 'KTC' : 'FantasyPros',
+    favors: diff > 0 ? 'Trade charts' : 'FantasyPros',
     rankDiff: Math.abs(diff),
   };
 }

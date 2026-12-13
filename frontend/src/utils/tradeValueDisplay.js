@@ -1,9 +1,11 @@
 /**
- * Display helpers for trade values from FantasyPros, DynastyProcess and KTC.
+ * Display helpers for trade values from FantasyPros and DynastyProcess.
+ * KeepTradeCut values are not pulled (its terms forbid automated collection);
+ * the app only links to the KTC calculator.
  * Pure functions so the wording is tested; components only render the strings.
  */
 
-const SITE_NAMES = { fantasypros: 'FantasyPros', dynastyprocess: 'DynastyProcess', ktc: 'KTC' };
+const SITE_NAMES = { fantasypros: 'FantasyPros', dynastyprocess: 'DynastyProcess' };
 
 export function siteName(key) {
   return SITE_NAMES[key] || key;
@@ -15,7 +17,7 @@ function formatNumber(value) {
   return Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(1);
 }
 
-/** "FantasyPros 51 · DynastyProcess 10,000 · KTC 9,800" (sites in a fixed order). */
+/** "FantasyPros 51 · DynastyProcess 10,000" (sites in a fixed order). */
 export function siteValuesLine(siteValues) {
   if (!siteValues) return '';
   return Object.keys(SITE_NAMES)
@@ -54,7 +56,7 @@ export function valueSourceWarnings(meta) {
   return warnings;
 }
 
-/** "FantasyPros 51 vs KTC 9,800" style per-asset line, plus the flagged difference note. */
+/** "FantasyPros 51 · DynastyProcess 10,000" style per-asset line, plus the flagged difference note. */
 export function assetValueDetail(asset) {
   if (!asset) return { line: '', note: null };
   const line = siteValuesLine(asset.siteValues);

@@ -54,19 +54,21 @@ const User = require('../models/User');
 const devyMasterBoard = require('../services/devyMasterBoard');
 const { inferDevyEnabled: detectDevyLeague } = require('../utils/devyLeagueDetection');
 
-const KTC_TO_FP = 68 / 9500;
+// Market values (FantasyPros chart, else DynastyProcess) are on a 0-10,000
+// scale; 9,500 there is about 68 on the FantasyPros scale.
+const MARKET_TO_FP = 68 / 9500;
 const SKILL_POSITIONS = new Set(['QB', 'RB', 'WR', 'TE']);
 const IDP_POSITIONS = new Set(['LB', 'LB/ED', 'DE', 'DE/ED', 'DL', 'DL/ED', 'DT', 'CB', 'S']);
 const POSITION_FILTER_ORDER = ['QB', 'RB', 'WR', 'TE', 'LB', 'LB/ED', 'DE', 'DE/ED', 'DL', 'DL/ED', 'DT', 'CB', 'S'];
 
 function fpEquivalentValue(player = {}, isDevy = false) {
+  // isDevy is kept for callers; devy and rookie players use the same sources.
   const fp = Number(player.fantasyProsValue || 0);
-  const ktcRaw = isDevy ? Number(player.devyKtcValue || player.ktcValue || 0) : Number(player.ktcValue || 0);
-  const ktcFp = ktcRaw > 0 ? ktcRaw * KTC_TO_FP : 0;
+  const market = Number(player.marketValue || 0);
+  const marketFp = market > 0 ? market * MARKET_TO_FP : 0;
 
-  if (fp > 0 && ktcFp > 0) return Math.round(((fp * 0.55) + (ktcFp * 0.45)) * 10) / 10;
   if (fp > 0) return Math.round(fp * 10) / 10;
-  if (ktcFp > 0) return Math.round(ktcFp * 10) / 10;
+  if (marketFp > 0) return Math.round(marketFp * 10) / 10;
   return 0;
 }
 
@@ -292,7 +294,7 @@ async function resolveDraftClassYear({ requestedYear, draftData, league }) {
 }
 
 function playerValueSignal(player) {
-  if (player.ktcValue) return player.ktcValue;
+  if (player.marketValue) return player.marketValue;
   if (player.fantasyProsRank) return Math.max(0, 12000 - (player.fantasyProsRank * 120));
   return 0;
 }
@@ -317,7 +319,7 @@ function buildTeamContext(players = []) {
     if (['RB', 'WR', 'TE', 'QB'].includes(p.position)) ctx[p.team].totalSkillValue += value;
 
     const isElitePassCatcher = (p.position === 'WR' || p.position === 'TE') &&
-      ((p.ktcValue || 0) >= 5000 || ((p.fantasyProsRank || 9999) <= 36));
+      ((p.marketValue || 0) >= 5000 || ((p.fantasyProsRank || 9999) <= 36));
     if (isElitePassCatcher) ctx[p.team].elitePassCatchers += 1;
   }
 
@@ -556,7 +558,7 @@ router.get('/', requireAuth, async (req, res) => {
     const existingLeagueById = Object.fromEntries(existingLeagues.map((league) => [league.sleeperId, league]));
 
     // Build player map for win window calculations.
-    // Primary: our DB (has DAS scores, KTC/FP values, etc.), keyed by sleeperId.
+    // Primary: our DB (has DAS scores, FantasyPros/market values, etc.), keyed by sleeperId.
     // Fallback: Sleeper's full player list for any roster player IDs not in our DB.
     const allPlayers = await Player.find({}).lean();
     const playerMap = Object.fromEntries(
@@ -581,7 +583,7 @@ router.get('/', requireAuth, async (req, res) => {
           position: sp.position,
           team: sp.team,
           age: sp.age || null,
-          ktcValue: 0,
+          marketValue: 0,
           fantasyProsValue: 0,
         };
       }
@@ -818,7 +820,7 @@ function slimPlayer(p) {
     team: p.team,
     age: p.age,
     dasScore: p.dasScore,
-    ktcValue: p.ktcValue,
+    marketValue: p.marketValue,
     fantasyProsRank: p.fantasyProsRank,
     underdogAdp: p.underdogAdp,
     nflDraftRound: p.nflDraftRound,
@@ -882,7 +884,7 @@ router.get('/:leagueId/draft-targets', requireAuth, async (req, res) => {
     const playerFilter = isRookieDraft ? { nflDraftYear: draftSeason } : {};
     const allPlayers = await Player.find(playerFilter).sort({ personalRank: 1, dasScore: -1 }).lean();
     const teamContextPlayers = await Player.find({ position: { $in: ['QB', 'RB', 'WR', 'TE'] } })
-      .select('team position ktcValue fantasyProsRank')
+      .select('team position marketValue fantasyProsRank')
       .lean();
     const teamContext = buildTeamContext(teamContextPlayers);
 
@@ -900,7 +902,7 @@ router.get('/:leagueId/draft-targets', requireAuth, async (req, res) => {
     const rosterPoolIds = myRoster?.allPlayerIds || myRoster?.playerIds || [];
 
     const rosterPlayerDocs = await Player.find({ sleeperId: { $in: rosterPoolIds } })
-      .select('sleeperId position age isPassCatcher depthChartPosition ktcValue fantasyProsRank nflDraftRound')
+      .select('sleeperId position age isPassCatcher depthChartPosition marketValue fantasyProsRank nflDraftRound')
       .lean();
     const rosterPlayerMap = Object.fromEntries(rosterPlayerDocs.map(p => [p.sleeperId, p]));
 
@@ -1783,7 +1785,7 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
     }
     // Load devy players from our DB
     const devyDbPlayers = await Player.find({ isDevy: true })
-      .select('sleeperId name position college team devyClass devyKtcValue devyKtcRank ktcValue fantasyProsValue fantasyProsRank underdogAdp dasScore age nflDraftYear sheetRank sheetRating sheetAvgOvrRank masterBoardRank masterBoardValue masterBoardTier masterBoardClassRank masterBoardFlags masterBoardNotes')
+      .select('sleeperId name position college team devyClass marketValue fantasyProsValue fantasyProsRank underdogAdp dasScore age nflDraftYear sheetRank sheetRating sheetAvgOvrRank masterBoardRank masterBoardValue masterBoardTier masterBoardClassRank masterBoardFlags masterBoardNotes')
       .lean();
 
     const devyBySleeperID = Object.fromEntries(devyDbPlayers.map(p => [p.sleeperId, p]));
@@ -1939,16 +1941,13 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
         position,
         college,
         devyClass: db?.devyClass || null,
-        devyKtcValue: db?.devyKtcValue || 0,
-        devyKtcRank: db?.devyKtcRank || null,
-        ktcValue: db?.ktcValue || 0,
+        marketValue: db?.marketValue || 0,
         fantasyProsValue: db?.fantasyProsValue || 0,
         fantasyProsRank: db?.fantasyProsRank || null,
         dasScore: db?.dasScore || null,
         sheetRank: db?.sheetRank || null,
         sheetRating: db?.sheetRating || null,
         sheetAvgOvrRank: db?.sheetAvgOvrRank || null,
-        sheetVsKtcDelta: (db?.sheetRank && db?.devyKtcRank) ? (db.devyKtcRank - db.sheetRank) : null,
         ownerId: owner.ownerId || null,
         ownerUsername: owner.username || null,
         ownerTeamName: owner.ownerTeamName || null,
@@ -2023,16 +2022,13 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
         position,
         college: matchedDb?.college || cached?.college || matchedSleeper.college || null,
         devyClass: matchedDb?.devyClass || cached?.devyClass || null,
-        devyKtcValue: matchedDb?.devyKtcValue || 0,
-        devyKtcRank: matchedDb?.devyKtcRank || null,
-        ktcValue: matchedDb?.ktcValue || 0,
+        marketValue: matchedDb?.marketValue || 0,
         fantasyProsValue: matchedDb?.fantasyProsValue || 0,
         fantasyProsRank: matchedDb?.fantasyProsRank || null,
         dasScore: matchedDb?.dasScore || null,
         sheetRank: matchedDb?.sheetRank || null,
         sheetRating: matchedDb?.sheetRating || null,
         sheetAvgOvrRank: matchedDb?.sheetAvgOvrRank || null,
-        sheetVsKtcDelta: (matchedDb?.sheetRank && matchedDb?.devyKtcRank) ? (matchedDb.devyKtcRank - matchedDb.sheetRank) : null,
         ownerId: noteEntry.ownerId || null,
         ownerUsername: noteEntry.ownerUsername || null,
         ownerTeamName: noteEntry.ownerTeamName || null,
@@ -2049,7 +2045,6 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
       if (row.devyPlayerId) score += 5;
       if (row.sleeperId) score += 3;
       if (!row.fromPlayerNote) score += 2;
-      if (Number.isFinite(row.devyKtcRank)) score += 1;
       return score;
     };
 
@@ -2121,7 +2116,7 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
         // graduated. nflDraftYear is only set when we know they were actually picked.
         if (Number.isFinite(Number(p.nflDraftYear)) && Number(p.nflDraftYear) <= currentYear) return false;
         // devyClass is the primary graduation field for scraper-sourced players
-        // (KTC/NFLMDB/Sheet records store expected draft year here, not nflDraftYear).
+        // (NFLMDB/Sheet records store expected draft year here, not nflDraftYear).
         // Past classes (< currentYear) are always done. Current-year class players
         // who went undrafted or returned to school are still devy-eligible — exclude
         // current-year only when we also know they landed on an NFL team (p.team set).
@@ -2151,16 +2146,13 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
           position: p.position,
           college: p.college || sp.college || null,
           devyClass: p.devyClass || null,
-          devyKtcValue: p.devyKtcValue || 0,
-          devyKtcRank: p.devyKtcRank || null,
-          ktcValue: p.ktcValue || 0,
+          marketValue: p.marketValue || 0,
           fantasyProsValue: p.fantasyProsValue || 0,
           fantasyProsRank: p.fantasyProsRank || null,
           dasScore: p.dasScore || null,
           sheetRank: p.sheetRank || null,
           sheetRating: p.sheetRating || null,
           sheetAvgOvrRank: p.sheetAvgOvrRank || null,
-          sheetVsKtcDelta: (p.sheetRank && p.devyKtcRank) ? (p.devyKtcRank - p.sheetRank) : null,
           masterBoardRank: p.masterBoardRank || null,
           masterBoardValue: p.masterBoardValue || null,
           masterBoardTier: p.masterBoardTier || null,
@@ -2177,9 +2169,8 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
     const availablePriority = (row) => {
       const masterBonus = Number.isFinite(row.masterBoardRank) ? Math.max(0, 10000 - row.masterBoardRank) : 0;
       const sheetBonus = Number.isFinite(row.sheetRank) ? Math.max(0, 5000 - row.sheetRank) : 0;
-      const ktcBonus = Number.isFinite(row.devyKtcRank) ? Math.max(0, 3000 - row.devyKtcRank) : 0;
-      const valueBonus = Number(row.devyKtcValue || row.ktcValue || 0) / 10;
-      return masterBonus + sheetBonus + ktcBonus + valueBonus;
+      const valueBonus = Number(row.marketValue || 0) / 10;
+      return masterBonus + sheetBonus + valueBonus;
     };
 
     for (const row of availableCandidates) {
@@ -2210,7 +2201,7 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
         return false;
       })
       .sort((a, b) => {
-        // The curated master board leads; prospects it does not cover follow in sheet/KTC order.
+        // The curated master board leads; prospects it does not cover follow in sheet order, then by market value.
         const aMaster = Number.isFinite(a.masterBoardRank) ? a.masterBoardRank : null;
         const bMaster = Number.isFinite(b.masterBoardRank) ? b.masterBoardRank : null;
         if (aMaster != null && bMaster != null && aMaster !== bMaster) return aMaster - bMaster;
@@ -2223,14 +2214,8 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
         if (aSheet != null && bSheet == null) return -1;
         if (aSheet == null && bSheet != null) return 1;
 
-        const aKtcRank = Number.isFinite(a.devyKtcRank) ? a.devyKtcRank : null;
-        const bKtcRank = Number.isFinite(b.devyKtcRank) ? b.devyKtcRank : null;
-        if (aKtcRank != null && bKtcRank != null && aKtcRank !== bKtcRank) return aKtcRank - bKtcRank;
-        if (aKtcRank != null && bKtcRank == null) return -1;
-        if (aKtcRank == null && bKtcRank != null) return 1;
-
-        const aVal = a.devyKtcValue || a.ktcValue || 0;
-        const bVal = b.devyKtcValue || b.ktcValue || 0;
+        const aVal = a.marketValue || 0;
+        const bVal = b.marketValue || 0;
         return bVal - aVal;
       });
 
@@ -2242,7 +2227,7 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
         { nflDraftYear: currentYear },
       ],
     })
-      .select('sleeperId name position team college nflDraftYear fantasyProsValue fantasyProsRank ktcValue ktcRank underdogAdp dasScore isRookie')
+      .select('sleeperId name position team college nflDraftYear fantasyProsValue fantasyProsRank marketValue marketRank underdogAdp dasScore isRookie')
       .lean();
 
     const availableRookies = (devyEnabled ? rookieDbPlayers : [])
@@ -2273,16 +2258,16 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
         nflDraftYear: p.nflDraftYear || null,
         fantasyProsValue: p.fantasyProsValue || 0,
         fantasyProsRank: p.fantasyProsRank || null,
-        ktcValue: p.ktcValue || 0,
-        ktcRank: p.ktcRank || null,
+        marketValue: p.marketValue || 0,
+        marketRank: p.marketRank || null,
         underdogAdp: p.underdogAdp || null,
         dasScore: p.dasScore || null,
         fpEquivalent: fpEquivalentValue(p, false),
       }))
       .sort((a, b) => {
         if (b.fpEquivalent !== a.fpEquivalent) return b.fpEquivalent - a.fpEquivalent;
-        const aVal = a.ktcValue || 0;
-        const bVal = b.ktcValue || 0;
+        const aVal = a.marketValue || 0;
+        const bVal = b.marketValue || 0;
         return bVal - aVal;
       });
 
@@ -2309,8 +2294,7 @@ router.get('/:leagueId/devy-pool', requireAuth, async (req, res) => {
         position: sp.position || '?',
         college: sp.college || null,
         devyClass: null,
-        devyKtcValue: 0,
-        ktcValue: 0,
+        marketValue: 0,
         fantasyProsValue: 0,
         fantasyProsRank: null,
         dasScore: null,

@@ -9,7 +9,7 @@ const { importSleeperPlayers, syncSleeperIds } = require('../services/sleeperSyn
 const { refreshTradeValues } = require('../services/tradeValueService');
 
 function startScheduler() {
-  // Daily: 3am -- refresh FantasyPros, KTC, Underdog ADP
+  // Daily: 3am -- refresh FantasyPros rankings and Underdog ADP (KeepTradeCut is not pulled)
   cron.schedule('0 3 * * *', async () => {
     console.log('[Scheduler] Starting daily rankings refresh...');
     try {

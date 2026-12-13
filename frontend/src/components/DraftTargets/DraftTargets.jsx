@@ -38,8 +38,8 @@ function PlayerRow({ player, action, actionLabel, actionActive = false }) {
         <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', fontSize: '0.72rem', marginTop: '0.1rem' }}>
           <span className={`badge badge-${player.position}`}>{player.position}</span>
           {player.team && <span className="text-muted">{player.team}</span>}
-          {player.ktcValue != null && (
-            <span className="text-muted">KTC {player.ktcValue.toLocaleString()}</span>
+          {player.marketValue > 0 && (
+            <span className="text-muted">Market {player.marketValue.toLocaleString()}</span>
           )}
           {player.fantasyProsRank != null && (
             <span className="text-muted">FP #{player.fantasyProsRank}</span>

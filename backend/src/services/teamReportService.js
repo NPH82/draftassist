@@ -29,7 +29,7 @@ function pickRecord(records = []) {
 
 async function loadPlayers(Player, ids) {
   const docs = await Player.find({ sleeperId: { $in: ids } })
-    .select('sleeperId name position team age isDevy currentInjuryStatus fantasyProsValue ktcValue')
+    .select('sleeperId name position team age isDevy currentInjuryStatus fantasyProsValue marketValue')
     .lean();
   const grouped = {};
   for (const d of docs) (grouped[d.sleeperId] = grouped[d.sleeperId] || []).push(d);

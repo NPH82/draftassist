@@ -49,8 +49,14 @@ const playerSchema = new mongoose.Schema({
   // External rankings/values
   fantasyProsValue: Number,
   fantasyProsRank: Number,
+  // Legacy: KeepTradeCut values from the removed daily KTC pull. Nothing reads or writes these now.
   ktcValue: Number,
   ktcRank: Number,
+  // App-wide dynasty value, 0-10,000 superflex: FantasyPros trade chart, else DynastyProcess.
+  // Written by tradeValueService.syncMarketValues after each trade value check.
+  marketValue: Number,
+  marketRank: Number,
+  marketValueSource: String,    // 'fantasypros' | 'dynastyprocess'
   underdogAdp: Number,
   sleeperObservedAdp: Number,
   sleeperObservedAdpCount: Number,
@@ -75,8 +81,8 @@ const playerSchema = new mongoose.Schema({
   // Devy (college prospect) flags — set for players not yet in the NFL
   isDevy: { type: Boolean, default: false },
   devyClass: Number,          // expected NFL draft year (e.g. 2027, 2028)
-  devyKtcValue: Number,       // KTC's separate devy dynasty value scale
-  devyKtcRank: Number,        // KTC devy rank order for comparing against the sheet
+  devyKtcValue: Number,       // Legacy (removed KTC devy pull); not read or written
+  devyKtcRank: Number,        // Legacy (removed KTC devy pull); not read or written
   devyFpRank: Number,         // FantasyPros devy-specific rank
   bigBoardRank: Number,       // NFLMDB consensus big board rank for the prospect's class year
   sheetRank: Number,          // Overall rank from the DraftAssistant curated Google Sheet

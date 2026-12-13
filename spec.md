@@ -82,6 +82,7 @@ A web-based dynasty fantasy football draft assistant that integrates with Sleepe
 - **API root redirects to the web app**: `GET /` on the Render backend now redirects to `FRONTEND_URL` (falls back to a short JSON note when unset), so opening the backend URL in a browser no longer shows a bare `{"error":"Not found"}`; `/health`, `/api/*` and the 404 for other paths are unchanged
 - **Render cold-start handling on login**: Render's free instance sleeps when idle and only starts when an `/api` request reaches it; opening the Vercel app alone loads static files and does not wake it. Before this change the first login timed out and showed "Login failed", and a saved session was wiped because any `/auth/me` error removed the token. Now: `GET /api/health` (reachable through the Vercel `/api` proxy, mounted before the rate limiter, no auth) returns `{ ok, db, ts }`, with 503 until MongoDB is connected. `AppProvider` pings it on page load so Render starts spinning up while the user types. `frontend/src/utils/serverWake.js` treats timeouts, network errors, 502/503/504 and non-JSON 5xx as "server still starting", polls `/api/health` every 3s for up to 3 minutes, then retries the login or session restore once. The login page shows "Waking up the server… (Ns)" and a "Waking server..." button instead of an error; "Login failed" only shows for a real answer from the backend (like an unknown username), and a server that never comes up shows "The server didn't start in time. Please try again in a minute." A saved token is only removed on a 401. The health check polls the app's own backend rather than Render's API, because Render's API needs a secret key that can't be put in the browser. The root `/health` route is unchanged
 - **Waking note shows from page load (follow-up)**: the first version only showed "Waking up the server" after a request had failed, so a slow login that eventually worked (Render holds requests while it starts) showed only "Connecting..." with no explanation. Now `monitorServerWake` in `frontend/src/utils/serverWake.js` watches `/api/health` from the moment the page opens; if it hasn't answered within 2 seconds, the login page and the session-restore screen show "Waking up the server... (Ns)" with a live seconds counter until the server answers, whether or not the user has pressed Connect. Login and session restore share the same counter. If the server doesn't come up within 3 minutes, the login page says to refresh in a minute
+- **KeepTradeCut pull removed (December 2026)**: KTC's terms forbid automated collection, so the app no longer fetches anything from keeptradecut.com. `keepTradeCutScraper.js` is deleted; `refreshDailyRankings()` now refreshes only FantasyPros rankings and Underdog ADP, and `refreshDevyRankings()` uses only NFL Mock Draft DB, FantasyPros devy and the commissioners' Google Sheet. Everywhere the app used `ktcValue` / `ktcRank` (trade packages, pick values, the Trade Hub, Team check-up, win window, positional context, buy/sell alerts, value gap badge, draft board, devy and rookie pools) it now uses the new `Player.marketValue` / `marketRank` / `marketValueSource`: one app-wide superflex value on a 0–10,000 scale, the FantasyPros trade chart's value as a percent of its top player, else DynastyProcess's. `refreshTradeValues()` writes it after each check (`syncMarketValues()`), and clears it for players no longer on either source. Buy/sell alerts now trend the stored FantasyPros value snapshots. The KTC trade calculator stays as a link for checking a deal by hand. Stored `ktcValue`, `ktcRank`, `devyKtcValue`, `devyKtcRank` fields and old `RankingSnapshot` rows with source `ktc` are left in the database but nothing reads them; the `ktcValue` numbers in the rookie seed files are ignored too. DynastyProcess's data repo says it is published to support apps and developers (GPL-3.0, free), so it stays a source.
 
 ---
 
@@ -139,7 +140,6 @@ routes/             Express routers (one file per domain)
 scrapers/
   index.js          Orchestrator: refreshDailyRankings(), refreshDepthCharts(), loadPlayerData()
   fantasyProsScraper.js
-  keepTradeCutScraper.js
   underdogScraper.js
   ourLadsScraper.js
   pfrScraper.js
@@ -174,8 +174,8 @@ services/
 
 | Schedule | Job |
 |---|---|
-| Daily 3:00 AM | `refreshDailyRankings()` — FantasyPros, KTC, Underdog ADP |
-| Daily 3:30 AM | `refreshTradeValues()` — newest monthly FantasyPros trade value chart + weekly DynastyProcess values (each re-checked at most every 20 hours) |
+| Daily 3:00 AM | `refreshDailyRankings()` — FantasyPros rankings, Underdog ADP (KeepTradeCut is not pulled) |
+| Daily 3:30 AM | `refreshTradeValues()` — newest monthly FantasyPros trade value chart + weekly DynastyProcess values (each re-checked at most every 20 hours), then each player's `marketValue` |
 | Monday 4:00 AM | `refreshDepthCharts()` — OurLads |
 | Sunday 2:00 AM | `importSleeperPlayers()` + `syncSleeperIds()` — keeps team/age/injury current, fills new ID gaps |
 
@@ -205,10 +205,10 @@ Sleeper /players/nfl (weekly sync)
         ▼
 sleeperSync.importSleeperPlayers()
   → upserts QB/RB/WR/TE with team/age/injuryStatus
-  → never overwrites ktcValue/fantasyProsValue/dasScore
+  → never overwrites marketValue/fantasyProsValue/dasScore
         │
         ▼
-MongoDB Player collection  ◄── scrapers attach KTC/FP/ADP/depth chart values by name match
+MongoDB Player collection  ◄── scrapers attach FP/ADP/depth chart values by name match; refreshTradeValues() sets marketValue by Sleeper ID
         │
         ▼
 leagues.js GET /  → builds playerMap (DB primary, Sleeper in-memory fallback)
@@ -249,7 +249,7 @@ winWindowService.analyzePositionalNeeds() → positional need gaps
 | [FantasyPros](https://www.fantasypros.com/) | Dynasty rankings, trade value chart | Daily |
 | [FantasyPros Dynasty Trade Value Chart](https://www.fantasypros.com/content/nfl/dynasty-nfl/nfl-trade-value-chart/) | Monthly trade values (1QB, SF for QBs, TEP for TEs) and rookie pick values | Checked daily; new chart monthly |
 | [DynastyProcess open data](https://github.com/dynastyprocess/data) (`files/values.csv`, `files/db_playerids.csv`, GPL-3.0) | 1QB / 2QB trade values for players and picks; real Sleeper IDs to tell duplicate player records apart | Checked daily; published weekly |
-| [KeepTradeCut](https://keeptradecut.com/dynasty-rankings) | Dynasty trade values | Daily |
+| [KeepTradeCut](https://keeptradecut.com/trade-calculator) | Not pulled (its terms forbid automated collection); the Trade Hub links to the trade calculator for checking a deal by hand | Never |
 | [Underdog ADP](https://underdogfantasy.com/) | Average draft position | Daily |
 | [OurLads](https://www.ourlads.com/nfldepthcharts/) | NFL depth charts (scrape) | Weekly |
 | [Pro Football Reference](https://www.pro-football-reference.com/) | Combine metrics (40 time, vertical, broad jump), NFL injury history; college receiving/rushing stats via sports-reference.com/cfb (scrape) | On player data load |
@@ -297,8 +297,8 @@ A proprietary numeric score displayed on every player card. Calculated from posi
 - Depth chart opportunity
 
 ### Score Display
-- Shown alongside FantasyPros value and KTC value on each player card
-- When FantasyPros and KTC diverge by a meaningful margin, the player is flagged as a **"Value Gap Opportunity"** with an indicator showing which site ranks the player higher
+- Shown alongside FantasyPros rank and market value (FantasyPros trade chart, else DynastyProcess) on each player card
+- When the FantasyPros rank and the trade-chart market rank (`marketRank`) differ by 5+ spots, the player is flagged as a **"Value Gap Opportunity"** with an indicator showing which ranks the player higher ("FantasyPros" or "Trade charts")
 
 ---
 
@@ -325,7 +325,7 @@ The starting dynasty board is seeded from a Claude-generated Top 48 dynasty rook
 - Automatically inferred from roster construction -- no manual mode setting required
 - Signals combined into a **Roster Maturity Score:**
   - Average age of rostered skill players
-  - Current KTC/FantasyPros trade value of the full roster
+  - Current FantasyPros / market trade value of the full roster
   - Ratio of developmental vs. established starters
   - Whether the team holds future first-round picks (rebuild indicator)
 - A one-line reason is shown to the user (e.g., "Rebuilding -- young roster with limited established starters")
@@ -341,7 +341,7 @@ The starting dynasty board is seeded from a Claude-generated Top 48 dynasty rook
 ### Live Board
 - Polls Sleeper's draft API in real-time, updating as picks are made by all managers
 - Displays the user's upcoming pick slot prominently
-- Shows the full available player board with Draft Assistant Score, FantasyPros value, KTC value, and value gap flags
+- Shows the full available player board with Draft Assistant Score, FantasyPros rank, market value, and value gap flags
 
 ### Recommendation Modes (toggle during draft)
 - **Team Need (default on load):** Best available player that fills a positional gap given roster construction and win window
@@ -380,17 +380,17 @@ The starting dynasty board is seeded from a Claude-generated Top 48 dynasty rook
 - Each package shows a **fairness label** (`Fair value` / `~X% over fair` / `~X% over fair — aggressive`) and the exact overpay percentage
 - **Trade-up premium**: 10% overpay applied (moving up costs slightly more than fair value to incentivize the deal)
 - **Trade-down return**: requests 88% of the surplus pick value back
-- All asset values displayed in both FP scale and KTC scale (e.g. "1.03 — 58 FP / 8,097 KTC")
+- All asset values displayed on the FP scale and the 0–10,000 market scale (e.g. "1.03 — 58 FP / 8,097 market")
 
 ### Trade Value Reference
 - **Primary: latest monthly [FantasyPros Dynasty Trade Value Chart](https://www.fantasypros.com/content/nfl/dynasty-nfl/nfl-trade-value-chart/)** (FP scale, 0–100). `tradeValueService.js` reads the chart index page (newest first) and takes the newest `dynasty-trade-value-chart-<month>-<year>-update` article; if the index can't be read it guesses this month's and last month's addresses (the folder month on FantasyPros isn't consistent). Player tables are the article's Datawrapper embeds (QB, RB, WR, TE; columns Name, Age, Team, Trade Value, SF Value for QBs, TEP Value for TEs); rookie pick tables (Pick / 1QB / SF) are read from the article HTML, first table = next rookie draft, second = the following year. Requests to fantasypros.com are spaced 5 seconds apart (robots.txt crawl-delay).
 - **Secondary: DynastyProcess** `values.csv` (value_1qb / value_2qb), used for comparison and as the value for players not on the FantasyPros chart (converted to the FP scale as a percent of each site's top player).
-- **KTC:** the stored `ktcValue` from the existing daily scrape is shown for comparison only; nothing new is fetched from KTC. The Trade Hub links to the [KTC trade calculator](https://keeptradecut.com/trade-calculator) and the [DynastyProcess calculator](https://calc.dynastyprocess.com/) so a deal can be checked there by hand. Note: KTC's terms of use prohibit automated collection of its data.
+- **KTC:** nothing is fetched from or stored for KeepTradeCut, and stored legacy KTC fields are never read. The Trade Hub links to the [KTC trade calculator](https://keeptradecut.com/trade-calculator) and the [DynastyProcess calculator](https://calc.dynastyprocess.com/) so a deal can be checked there by hand. Note: KTC's terms of use prohibit automated collection of its data.
 - **League settings decide which value is used** (`leagueValueSettings()`): Superflex (SUPER_FLEX slot, 2+ QB slots or `isSuperFlex`) → FP SF value for QBs, FP SF pick column and DP value_2qb; TE premium (`bonus_rec_te` > 0) → FP TEP value for TEs; team count scales pick slots onto the chart's 12-team board (e.g. 10-team 1.10 ≈ 12-team 1.12). The published charts are not otherwise adjusted for team count.
 - **Name matching:** chart rows are matched to app players by normalized name + position (accents, punctuation and Jr/Sr/II/III suffixes ignored; NFL players preferred over devy namesakes; team breaks ties). App records that share one Sleeper ID (e.g. a seeded rookie or old devy record that later got the same ID as the Sleeper import) count as one player. When records still carry different Sleeper IDs, DynastyProcess's player ID list (`db_playerids.csv`, fetched once per refresh, only when matching runs) keeps the record whose ID is a real Sleeper ID for that name and position; this resolves the 2025 rookies whose `rookieSeed.json` records carry wrong Sleeper IDs. If that list can't be fetched, the tie-break is skipped. Rows that don't match exactly one Sleeper ID are stored as unmatched or ambiguous and never guessed; the UI shows the count, and `/api/tradehub/value-sources` plus the startup log list a sample of ambiguous names. Each snapshot stores `matchVersion`; when the matching rules change (`MATCH_VERSION` in `tradeValueService.js`), the next check re-matches even if the edition hasn't changed.
 - **Storage:** the parsed chart lives only in MongoDB (`TradeValueSnapshot`, one document per source) and in memory. Chart data is not committed to the repo (FantasyPros terms allow a personal-use copy only).
-- **Fallback:** if a fetch fails the last good snapshot stays in use (with the error shown); if no snapshot exists the built-in April 2026 curve is used (1.01 = 68, 1.03 = 58) and player values fall back to the old consensus (55% stored FP + 45% KTC normalized via 9500 KTC ≈ 68 FP).
-- **Site differences:** each player asset carries `siteValues` (FantasyPros / DynastyProcess / KTC raw values) and a `comparison` (percent of each site's top player). A spread of 15+ points is flagged and shown to the user ("FantasyPros values this player N pts higher than DynastyProcess…") on Trade Hub cards and draft trade packages.
+- **Fallback:** if a fetch fails the last good snapshot stays in use (with the error shown); if no snapshot exists the built-in April 2026 curve is used (1.01 = 68, 1.03 = 58) and player values fall back to the stored FantasyPros value, then the stored `marketValue` converted to the FP scale (9,500 ≈ 68 FP).
+- **Site differences:** each player asset carries `siteValues` (FantasyPros / DynastyProcess raw values) and a `comparison` (percent of each site's top player). A spread of 15+ points is flagged and shown to the user ("FantasyPros values this player N pts higher than DynastyProcess…") on Trade Hub cards and draft trade packages.
 - **UI:** the Trade Hub banner and the draft trade panel show which chart is in use (e.g. "Values: FantasyPros December 2026 chart"), the league's settings label, and warnings when the chart may be out of date, the last check failed, or players couldn't be matched. `GET /api/tradehub/value-sources?leagueId=` returns the same metadata.
 
 ---
@@ -420,7 +420,7 @@ The starting dynasty board is seeded from a Claude-generated Top 48 dynasty rook
 
 ### Buy/Sell Alerts
 - Monitors player value using:
-  - KTC and FantasyPros value vs. 30/60/90-day trend
+  - FantasyPros value vs. 30/60/90-day trend (stored daily FantasyPros snapshots)
   - In-season NFL performance (weekly stats via Sleeper API)
   - Depth chart changes (injury, promotion/demotion via OurLads)
 - Fires an **in-app alert** when a notable buy or sell window is detected (e.g., "Sell high: Player X's value up 15% in 30 days")
