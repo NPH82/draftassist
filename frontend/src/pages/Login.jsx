@@ -8,7 +8,7 @@ export default function Login() {
   const [needsPassword, setNeedsPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const { login, serverWaking } = useApp();
+  const { login, serverWaking, serverStartFailed } = useApp();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -95,9 +95,15 @@ export default function Login() {
             </div>
           )}
 
-          {loading && serverWaking !== null && (
+          {serverWaking !== null && (
             <div role="status" style={{ background: 'var(--bg-secondary, #1e293b)', border: '1px solid var(--border, #334155)', borderRadius: 6, padding: '0.6rem 0.75rem', fontSize: '0.85rem' }}>
               Waking up the server. This can take up to a minute after the app has been idle ({serverWaking}s).
+            </div>
+          )}
+
+          {serverWaking === null && serverStartFailed && !error && (
+            <div role="status" style={{ background: 'var(--bg-secondary, #1e293b)', border: '1px solid var(--border, #334155)', borderRadius: 6, padding: '0.6rem 0.75rem', fontSize: '0.85rem' }}>
+              The server didn't start in time. Please refresh the page in a minute.
             </div>
           )}
 
