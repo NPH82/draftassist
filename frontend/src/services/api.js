@@ -59,6 +59,10 @@ export const getScoutingReport = (draftId, managerId) => api.get(`/draft/${draft
 
 // Trade Hub
 export const getTradeHubSuggestions = () => api.get('/tradehub').then(r => r.data);
+// Weak spots and trade ideas for your team in one league. ai=true adds the optional AI write-up.
+export const getTeamReport = (leagueId, { mode = 'now', ai = false } = {}) => api
+  .get('/tradehub/team-report', { params: { leagueId, mode, ...(ai ? { ai: 1 } : {}) }, timeout: 90000 })
+  .then(r => r.data);
 
 // Admin
 export const getDataStatus = () => api.get('/admin/data-status').then(r => r.data);

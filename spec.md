@@ -134,7 +134,7 @@ routes/             Express routers (one file per domain)
   draft.js          Live draft board, polling, queue
   leagues.js        League + roster fetch, win window, alerts
   players.js        Player search, detail, DAS
-  tradehub.js       Off-season trade suggestions
+  tradehub.js       Off-season trade suggestions, team check-up (weak spots + trade ideas)
 scrapers/
   index.js          Orchestrator: refreshDailyRankings(), refreshDepthCharts(), loadPlayerData()
   fantasyProsScraper.js
@@ -155,6 +155,8 @@ services/
   tradeEngine.js      Trade suggestion logic (takes an optional per-league valueContext)
   tradeValueService.js  Fetches, matches, stores and serves monthly FantasyPros chart + DynastyProcess values
   availabilityPredictor.js  Pick-by-pick availability probability
+  teamReportService.js  Team check-up: loads rosters, projections and values, builds weak spots + trade ideas
+  tradeAdvisorLlm.js    Optional AI write-up of a team check-up (Anthropic SDK; off without ANTHROPIC_API_KEY)
 ```
 
 ### Startup Sequence (`server.js`)
@@ -401,6 +403,19 @@ The starting dynasty board is seeded from a Claude-generated Top 48 dynasty rook
 - Dedicated Trade Hub screen for browsing suggested trades across all leagues
 - Each suggestion names a specific target manager and displays their **full Sleeper roster** alongside the proposed offer
 - The app verifies the deal is fair for both sides before surfacing it
+
+### Team Check-up (weak spots and trade ideas)
+- **Where:** Trade Hub, after picking a league (`TeamCheckup` in `pages/TradeHub.jsx`; wording in `utils/teamReportDisplay.js`). Toggle **This season** (`mode=now`) or **Dynasty** (`mode=dynasty`).
+- **Endpoint:** `GET /api/tradehub/team-report?leagueId=&mode=now|dynasty&ai=1`. Without `leagueId` it reports every league the user is in, 4 at a time. Returns `{ reports, aiAvailable, valueSources }`; each report has `lineup`, `weakSpots`, `strengths`, `ideas`, `scoreLabel`, `unit`, `rosterSource`, `ignoredSlots`, `note` and, with `ai=1`, `ai`.
+- **Method** (`utils/teamWeakSpots.js`, pure; `services/teamReportService.js` loads data):
+  - Rosters come live from Sleeper (`/league/{id}/rosters`), falling back to the copy saved at the last sync. Taxi and injured-reserve players can't start, so "This season" leaves them out; "Dynasty" counts them.
+  - Every team's best legal lineup is built for the league's starting slots (QB, RB, WR, TE, FLEX, WRRB_FLEX, REC_FLEX, SUPER_FLEX). Fixed slots fill first, then flex slots narrowest first. K, DEF and IDP slots are listed as not checked.
+  - **This season** scores players by Sleeper projections (`/projections/nfl/regular/{season}/{week}`, cached 3h; `sleeperService.getWeekProjections`, `getNflState`) for the current week and the next two (never past week 18), averaged, a missing week counting 0, under the league's own `scoringSettings` (stat × setting; TE premium via `bonus_rec_te`). Outside the regular season or when projections can't be read it falls back to Dynasty and says so.
+  - **Dynasty** scores players by trade value for the league's settings (the same values as the rest of the Trade Hub).
+  - A starting slot is a **weak spot** when it ranks in the bottom half of the league for that slot and is at least 10% below the league median (up to 3, most severe first). **Strengths** are slots in the top quarter.
+  - **Trade ideas:** for each weak spot, the 3 players per other team who would raise the user's lineup most at that slot's positions (at least +1.5 pts/wk, or +3 value in Dynasty). For each, packages from the user's roster worth 70–130% of the target's value (single players, then pairs), never including the starter at that weak spot; when nothing fits, the best one or two pieces topped up with a future pick of about the missing value (`pickSweetenerAsset`; the pick is a value stand-in, not checked against picks the user owns). A package is kept only if the user's lineup still gains at least the minimum after what they give. Ideas are ranked by the user's gain against the league median, the other manager's lineup change, whether the package fills one of their weak spots, their win window (rebuilding/re-tooling teams favor young players and picks) and the value gap. One idea per target player, at most 2 per manager, 6 in all.
+  - Each idea shows what the user gets and gives with site values and site disagreements (15+ point spreads, as elsewhere), both lineup changes, a value balance badge, a note when the other team must drop a player, and plain-language reasons (including when a young player is traded for points now).
+- **AI write-up (optional):** `services/tradeAdvisorLlm.js` + `utils/tradeAdvisorPrompt.js`. Off unless the server env var `ANTHROPIC_API_KEY` is set; the rule-based report works without it. "Write it up with AI" calls the endpoint with `ai=1` (one league only). The model (`TRADE_ADVISOR_MODEL`, default `claude-opus-5-5`, low effort, server-side refusal fallback) gets only the report (league name, settings, the user's starters at weak and strong spots, the ideas with player names, values and the other managers' usernames) and returns JSON (`teamSummary`, and a `writeup` and `pitch` per idea) through a JSON schema. Only idea ids that exist in the report are kept, so the model can't add trades. Results are cached in memory for 6 hours; each user gets 12 write-ups an hour. Statuses: `ok`, `not_configured`, `no_ideas`, `rate_limited`, `refused`, `error`.
 
 ### Buy/Sell Alerts
 - Monitors player value using:
