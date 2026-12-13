@@ -436,6 +436,54 @@ test('matchRowsToPlayers treats several records with one Sleeper ID as one playe
   assert.deepEqual(unmatched, []);
 });
 
+test('parseDynastyProcessIds and buildKnownSleeperIds read real Sleeper IDs', () => {
+  const csv = [
+    'mfl_id,sleeper_id,name,merge_name,position,team',
+    '1,12526,Tetairoa McMillan,tetairoa mcmillan,WR,CAR',
+    '2,NA,No Sleeper,no sleeper,WR,CAR',
+    '3,9999,Some Kicker,some kicker,PK,CAR',
+    '4,,Blank Id,blank id,RB,CAR',
+    '5,4984,Josh Allen,josh allen,QB,BUF',
+  ].join('\n');
+  const rows = src.parseDynastyProcessIds(csv);
+  assert.deepEqual(rows, [
+    { name: 'Tetairoa McMillan', position: 'WR', sleeperId: '12526' },
+    { name: 'Josh Allen', position: 'QB', sleeperId: '4984' },
+  ]);
+  const known = src.buildKnownSleeperIds(rows);
+  assert.deepEqual([...known.get('tetairoa mcmillan|WR')], ['12526']);
+  assert.equal(src.buildKnownSleeperIds().size, 0);
+  assert.throws(() => src.parseDynastyProcessIds('name,position'), /empty/);
+  assert.throws(() => src.parseDynastyProcessIds('name,position\nA,WR'), /missing expected columns/);
+});
+
+test('matchRowsToPlayers uses known Sleeper IDs to rule out a record with a wrong ID', () => {
+  const players = [
+    { sleeperId: '11641', name: 'Tetairoa McMillan', position: 'WR', team: 'CAR' }, // seed record, wrong ID
+    { sleeperId: '12526', name: 'Tetairoa McMillan', position: 'WR', team: 'CAR' },
+    { sleeperId: 'e1', name: 'Real Twin', position: 'QB', team: 'DAL' },
+    { sleeperId: 'e2', name: 'Real Twin', position: 'QB', team: 'DAL' },
+    { sleeperId: 'g1', name: 'Gone Twin', position: 'RB', team: 'DAL' },
+    { sleeperId: 'g2', name: 'Gone Twin', position: 'RB', team: 'DAL' },
+  ];
+  const knownIds = src.buildKnownSleeperIds([
+    { name: 'Tetairoa McMillan', position: 'WR', sleeperId: '12526' },
+    { name: 'Real Twin', position: 'QB', sleeperId: 'e1' },
+    { name: 'Real Twin', position: 'QB', sleeperId: 'e2' },
+    { name: 'Gone Twin', position: 'RB', sleeperId: 'zz' },
+  ]);
+  const rows = [
+    { name: 'Tetairoa McMillan', position: 'WR', team: 'CAR' },
+    { name: 'Real Twin', position: 'QB', team: 'DAL' },
+    { name: 'Gone Twin', position: 'RB', team: 'DAL' },
+  ];
+  const withIds = src.matchRowsToPlayers(rows, players, { knownIds });
+  assert.deepEqual(withIds.matched.map(m => [m.name, m.sleeperId]), [['Tetairoa McMillan', '12526']]);
+  assert.deepEqual(withIds.ambiguous.map(a => a.name), ['Real Twin', 'Gone Twin']);
+  const withoutIds = src.matchRowsToPlayers(rows, players);
+  assert.deepEqual(withoutIds.ambiguous.map(a => a.name), ['Tetairoa McMillan', 'Real Twin', 'Gone Twin']);
+});
+
 test('sourceMeta lists a sample of ambiguous rows', () => {
   const meta = src.sourceMeta({ players: [{}], ambiguous: [{ name: 'Real Twin', position: 'QB' }] }, { kind: 'dynastyprocess' });
   assert.deepEqual(meta.ambiguousSample, ['Real Twin (QB)']);

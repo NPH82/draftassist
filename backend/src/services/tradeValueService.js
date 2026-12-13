@@ -13,6 +13,7 @@ const axios = require('axios');
 const src = require('../utils/tradeValueSources');
 
 const DP_VALUES_URL = 'https://raw.githubusercontent.com/dynastyprocess/data/master/files/values.csv';
+const DP_IDS_URL = 'https://raw.githubusercontent.com/dynastyprocess/data/master/files/db_playerids.csv';
 const FP_CRAWL_DELAY_MS = 5000; // fantasypros.com robots.txt: Crawl-delay: 5
 const RECHECK_MS = 20 * 60 * 60 * 1000;
 const HEADERS = {
@@ -126,7 +127,26 @@ async function fetchDynastyProcessValues(deps = defaultDeps()) {
 }
 
 // Bump when matching rules change, so stored snapshots are matched again on the next check.
-const MATCH_VERSION = 2;
+const MATCH_VERSION = 3;
+
+/**
+ * Real Sleeper IDs by name + position from DynastyProcess's player ID list. Fetched at most once
+ * per refresh, only when a source needs matching. A failed fetch just skips that tie-break.
+ */
+function makeKnownIdsLoader(deps) {
+  let pending = null;
+  return () => {
+    if (!pending) {
+      pending = makePoliteGetter(deps)(DP_IDS_URL)
+        .then(text => src.buildKnownSleeperIds(src.parseDynastyProcessIds(text)))
+        .catch(err => {
+          console.warn('[TradeValues] Player ID list unavailable, skipping ID tie-break:', err.message);
+          return null;
+        });
+    }
+    return pending;
+  };
+}
 
 async function loadMatchablePlayers(Player) {
   return Player.find({ sleeperId: { $nin: [null, ''] }, position: { $in: ['QB', 'RB', 'WR', 'TE'] } })
@@ -140,7 +160,7 @@ function sameEdition(existing, fresh) {
   return existing.scrapeDate && existing.scrapeDate === fresh.scrapeDate;
 }
 
-async function refreshSource(kind, fetcher, { force, deps }) {
+async function refreshSource(kind, fetcher, { force, deps, loadKnownIds }) {
   const { Snapshot, Player } = deps;
   const now = deps.now();
   const existing = await Snapshot.findOne({ source: kind }).lean();
@@ -154,7 +174,8 @@ async function refreshSource(kind, fetcher, { force, deps }) {
       await Snapshot.updateOne({ source: kind }, { $set: { checkedAt: now, lastError: null } });
       return { source: kind, unchanged: true, label: existing.label };
     }
-    const { matched, unmatched, ambiguous } = src.matchRowsToPlayers(fresh.players, await loadMatchablePlayers(Player));
+    const knownIds = loadKnownIds ? await loadKnownIds() : null;
+    const { matched, unmatched, ambiguous } = src.matchRowsToPlayers(fresh.players, await loadMatchablePlayers(Player), { knownIds });
     const unmatchedSet = new Set([...unmatched, ...ambiguous].map(r => `${r.name}|${r.position}`));
     const players = [
       ...matched,
@@ -194,8 +215,9 @@ async function refreshSource(kind, fetcher, { force, deps }) {
  * each source is re-checked at most once every 20 hours unless `force` is set.
  */
 async function refreshTradeValues({ force = false, deps = defaultDeps() } = {}) {
-  const fp = await refreshSource('fantasypros', fetchFantasyProsChart, { force, deps });
-  const dp = await refreshSource('dynastyprocess', fetchDynastyProcessValues, { force, deps });
+  const loadKnownIds = makeKnownIdsLoader(deps);
+  const fp = await refreshSource('fantasypros', fetchFantasyProsChart, { force, deps, loadKnownIds });
+  const dp = await refreshSource('dynastyprocess', fetchDynastyProcessValues, { force, deps, loadKnownIds });
   await loadCache(deps);
   return { fantasypros: fp, dynastyprocess: dp };
 }
@@ -245,6 +267,7 @@ function _setCacheForTests(next = {}) {
 
 module.exports = {
   DP_VALUES_URL,
+  DP_IDS_URL,
   FP_CRAWL_DELAY_MS,
   MATCH_VERSION,
   fetchFantasyProsChart,
