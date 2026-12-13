@@ -11,6 +11,8 @@ const Player = require('../models/Player');
 const { resolvePlayerValues } = require('../utils/tradeValueSources');
 const { futurePickForGap } = require('../services/tradeEngine');
 const { getValueContext, getValueSourcesMeta } = require('../services/tradeValueService');
+const { buildTeamReport } = require('../services/teamReportService');
+const { writeUpReport, isConfigured: aiConfigured } = require('../services/tradeAdvisorLlm');
 
 const POSITION_TARGETS = { QB: 2, RB: 5, WR: 6, TE: 2 };
 
@@ -201,6 +203,58 @@ router.get('/', requireAuth, async (req, res) => {
     });
 
     res.json({ byLeague, valueSources: getValueSourcesMeta() });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+const TEAM_REPORT_CONCURRENCY = 4;
+
+// GET /api/tradehub/team-report?leagueId=&mode=now|dynasty&ai=1
+// Weak spots and trade ideas for your team. Without leagueId: every league you're in.
+// ai=1 (one league only) adds an AI write-up when ANTHROPIC_API_KEY is set.
+router.get('/team-report', requireAuth, async (req, res) => {
+  try {
+    const { sleeperId } = req.user;
+    const mode = req.query.mode === 'dynasty' ? 'dynasty' : 'now';
+    const wantAi = req.query.ai === '1' && Boolean(req.query.leagueId);
+    const filter = { 'rosters.ownerId': sleeperId };
+    if (req.query.leagueId) filter.sleeperId = String(req.query.leagueId);
+    const leagues = await League.find(filter).lean();
+    if (req.query.leagueId && leagues.length === 0) return res.status(404).json({ error: 'League not found' });
+
+    const buildOne = async (league) => {
+      const ctx = getValueContext(league);
+      try {
+        const report = await buildTeamReport({
+          league,
+          sleeperId,
+          mode,
+          valueOf: p => playerValue(p, ctx),
+          assetOf: p => playerAsset(p, ctx),
+          valueNotesFor,
+          pickForGap: gap => pickSweetenerAsset(gap, ctx),
+          valueSettings: ctx.settings.label,
+        });
+        if (wantAi) report.ai = await writeUpReport(report, { userId: sleeperId });
+        return report;
+      } catch (err) {
+        console.error(`[TradeHub] Team report failed for ${league.sleeperId}:`, err.message);
+        return { leagueId: league.sleeperId, leagueName: league.name, error: 'Could not build this league\'s report.', weakSpots: [], strengths: [], ideas: [] };
+      }
+    };
+    // A few leagues at a time keeps Sleeper requests polite when you're in many leagues.
+    const reports = new Array(leagues.length);
+    let next = 0;
+    const worker = async () => {
+      while (next < leagues.length) {
+        const i = next;
+        next += 1;
+        reports[i] = await buildOne(leagues[i]);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(TEAM_REPORT_CONCURRENCY, leagues.length) }, worker));
+    res.json({ reports, aiAvailable: aiConfigured(), valueSources: getValueSourcesMeta() });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

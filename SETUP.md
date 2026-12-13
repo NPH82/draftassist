@@ -157,6 +157,8 @@ Results are upserted onto all Player documents with `nflDraftYear >= 2025`. Safe
    - `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` — required for devy discrepancy report emails (Gmail: host=`smtp.gmail.com`, port=`587`, secure=`false`, user/from=Gmail address, pass=16-char App Password)
    - `DISCREPANCY_REPORT_TO_EMAIL` — address that receives devy discrepancy report notifications
    - `SLEEPER_TOKEN_KEY` — optional; needed only for "Connect Sleeper chat" (reading league chat during devy drafts). 64 hex characters, e.g. from `openssl rand -hex 32`. Keep it secret; changing it disconnects saved chat logins
+   - `ANTHROPIC_API_KEY` — optional; turns on "Write it up with AI" in the Trade Hub team check-up. Billed by Anthropic per use (12 write-ups per user per hour, cached 6 hours). League names, player names and other managers' usernames in the report are sent to Anthropic
+   - `TRADE_ADVISOR_MODEL` — optional; Claude model for the write-ups (default `claude-opus-5-5`)
    - Optional timeout tuning for slower hosts:
      - `DISCREPANCY_EMAIL_TIMEOUT_MS` (default `25000`)
      - `SMTP_CONNECTION_TIMEOUT_MS` (default `8000`)

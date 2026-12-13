@@ -177,6 +177,36 @@ async function getProjections(sport, season, week) {
   return data;
 }
 
+// Weekly projected stats: { playerId -> stats }. The season type must be in the path
+// (`/projections/nfl/regular/2026/15`); without it Sleeper returns empty objects.
+const PROJECTIONS_TTL_MS = 3 * 60 * 60 * 1000; // 3h
+const _projectionsCache = new Map(); // key -> { value, at }
+const _projectionsInFlight = new Map();
+
+async function getWeekProjections(season, week, seasonType = 'regular') {
+  const key = `${seasonType}:${season}:${week}`;
+  return getOrLoadWithDedup({
+    cache: _projectionsCache,
+    inFlight: _projectionsInFlight,
+    key,
+    ttlMs: PROJECTIONS_TTL_MS,
+    loader: async () => {
+      const { data } = await http.get(`/projections/nfl/${seasonType}/${season}/${week}`, { timeout: 20000 });
+      return data && typeof data === 'object' ? data : {};
+    },
+  });
+}
+
+// Current NFL week and season type ({ week, season, season_type, ... }).
+const STATE_TTL_MS = 10 * 60 * 1000;
+let _stateCache = null;
+async function getNflState() {
+  if (_stateCache && Date.now() - _stateCache.at < STATE_TTL_MS) return _stateCache.value;
+  const { data } = await http.get('/state/nfl');
+  _stateCache = { value: data, at: Date.now() };
+  return data;
+}
+
 // ── Traded Picks (league) ─────────────────────────────────────────────────────
 
 async function getLeagueTradedPicks(leagueId) {
@@ -222,6 +252,8 @@ module.exports = {
   getTrendingPlayers,
   getPlayerStats,
   getProjections,
+  getWeekProjections,
+  getNflState,
   getLeagueTradedPicks,
   buildUserMap,
   detectSuperFlex,
