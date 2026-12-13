@@ -3,6 +3,7 @@ import {
   isServerWakingError,
   waitForServer,
   withServerWake,
+  monitorServerWake,
   SERVER_WAKE_FAILED_MESSAGE,
 } from './serverWake';
 
@@ -98,5 +99,63 @@ describe('withServerWake', () => {
       intervalMs: 1000,
     });
     await expect(promise).rejects.toMatchObject({ message: SERVER_WAKE_FAILED_MESSAGE, serverAsleep: true });
+  });
+});
+
+const manualTimers = () => {
+  const t = {
+    timeout: null, interval: null, cleared: [],
+    setTimeout: (fn) => { t.timeout = fn; return 'timeout-id'; },
+    clearTimeout: (id) => { t.cleared.push(id); },
+    setInterval: (fn) => { t.interval = fn; return 'interval-id'; },
+    clearInterval: (id) => { t.cleared.push(id); },
+  };
+  return t;
+};
+
+describe('monitorServerWake', () => {
+  it('reports progress once the check is slow, then stops when it passes', async () => {
+    let clock = 0;
+    let finish;
+    const check = () => new Promise((resolve) => { finish = resolve; });
+    const timers = manualTimers();
+    const onSlow = vi.fn();
+    const promise = monitorServerWake(check, { now: () => clock, timers, onSlow });
+    clock = 2000;
+    timers.timeout();
+    clock = 3000;
+    timers.interval();
+    finish(true);
+    expect(await promise).toBe(true);
+    expect(onSlow).toHaveBeenCalledTimes(2);
+    expect(onSlow).toHaveBeenNthCalledWith(1, { elapsedMs: 2000 });
+    expect(onSlow).toHaveBeenNthCalledWith(2, { elapsedMs: 3000 });
+    expect(timers.cleared).toEqual(['timeout-id', 'interval-id']);
+  });
+
+  it('says nothing when the server answers quickly', async () => {
+    const timers = manualTimers();
+    const onSlow = vi.fn();
+    expect(await monitorServerWake(async () => true, { timers, onSlow })).toBe(true);
+    expect(onSlow).not.toHaveBeenCalled();
+    expect(timers.cleared).toEqual(['timeout-id']);
+  });
+
+  it('works without a progress callback and resolves false when it gives up', async () => {
+    let clock = 0;
+    const timers = manualTimers();
+    const promise = monitorServerWake(async () => { timers.timeout(); return false; }, {
+      now: () => clock, timers, timeoutMs: 1000, intervalMs: 1000,
+      sleep: async (ms) => { clock += ms; },
+    });
+    expect(await promise).toBe(false);
+    expect(timers.cleared).toEqual(['timeout-id', 'interval-id']);
+  });
+
+  it('uses real timers by default', async () => {
+    const onSlow = vi.fn();
+    const check = () => new Promise((resolve) => setTimeout(() => resolve(true), 40));
+    expect(await monitorServerWake(check, { slowAfterMs: 0, tickMs: 5, onSlow })).toBe(true);
+    expect(onSlow.mock.calls.length > 0).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { withServerWake } from '../utils/serverWake';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { withServerWake, monitorServerWake } from '../utils/serverWake';
 import { checkServerHealth, getMe, login as apiLogin, logout as apiLogout, getLeagues, updateLeaguePreferences as apiUpdateLeaguePreferences } from '../services/api';
 
 const AppContext = createContext(null);
@@ -12,18 +12,43 @@ export function AppProvider({ children }) {
   const [error, setError] = useState(null);
   // Seconds spent waiting for the backend to start (Render cold start), or null.
   const [serverWaking, setServerWaking] = useState(null);
+  // True when the backend didn't come up within the wait limit.
+  const [serverStartFailed, setServerStartFailed] = useState(false);
+  const wakeStartRef = useRef(null);
+
+  // One counter for every waiter (page-load health watch, login, session restore).
+  const markWaking = useCallback((elapsedMs = 0) => {
+    if (wakeStartRef.current === null) wakeStartRef.current = Date.now() - elapsedMs;
+    setServerWaking(Math.round((Date.now() - wakeStartRef.current) / 1000));
+  }, []);
+  const clearWaking = useCallback(() => {
+    wakeStartRef.current = null;
+    setServerWaking(null);
+  }, []);
 
   const wakeOptions = useCallback(() => ({
     check: checkServerHealth,
-    onWaiting: ({ elapsedMs }) => setServerWaking(Math.round(elapsedMs / 1000)),
-  }), []);
+    onWaiting: ({ elapsedMs }) => markWaking(elapsedMs),
+  }), [markWaking]);
+
+  // Watch the backend from the moment the page opens. Opening the page only loads
+  // static files from Vercel, so this health check is what starts a sleeping Render
+  // instance. If it hasn't answered within 2s, show the waking note (with a counter)
+  // straight away, before the user even presses Connect.
+  useEffect(() => {
+    let active = true;
+    monitorServerWake(checkServerHealth, {
+      onSlow: ({ elapsedMs }) => { if (active) markWaking(elapsedMs); },
+    }).then((ready) => {
+      if (!active) return;
+      clearWaking();
+      setServerStartFailed(!ready);
+    });
+    return () => { active = false; };
+  }, [markWaking, clearWaking]);
 
   // Restore session on mount
   useEffect(() => {
-    // Opening the page only loads static files from Vercel; Render doesn't hear about
-    // the visit until an /api call. Ping it now so it starts while the user types.
-    checkServerHealth().catch(() => {});
-
     const token = localStorage.getItem('authToken');
     if (!token) { setLoadingUser(false); return; }
 
@@ -48,11 +73,11 @@ export function AppProvider({ children }) {
         if (err?.response?.status === 401) localStorage.removeItem('authToken');
       })
       .finally(() => {
-        setServerWaking(null);
+        clearWaking();
         setLoadingUser(false);
         setLoadingLeagues(false);
       });
-  }, [wakeOptions]);
+  }, [wakeOptions, clearWaking]);
 
   const login = useCallback(async (username, password) => {
     setLoadingLeagues(true);
@@ -63,8 +88,9 @@ export function AppProvider({ children }) {
       setLoadingLeagues(false);
       throw err;
     } finally {
-      setServerWaking(null);
+      clearWaking();
     }
+    setServerStartFailed(false);
     localStorage.setItem('authToken', data.token);
     setUser(data.user);
     try {
@@ -78,7 +104,7 @@ export function AppProvider({ children }) {
       setLoadingLeagues(false);
     }
     return data;
-  }, [wakeOptions]);
+  }, [wakeOptions, clearWaking]);
 
   const updateSleeperChat = useCallback((sleeperChat) => {
     setUser((current) => (current ? { ...current, sleeperChat } : current));
@@ -121,7 +147,7 @@ export function AppProvider({ children }) {
   }, []);
 
   return (
-    <AppContext.Provider value={{ user, leagues, loadingUser, loadingLeagues, error, login, logout, refreshLeagues, updateLeaguePreferences, updateSleeperChat, serverWaking }}>
+    <AppContext.Provider value={{ user, leagues, loadingUser, loadingLeagues, error, login, logout, refreshLeagues, updateLeaguePreferences, updateSleeperChat, serverWaking, serverStartFailed }}>
       {children}
     </AppContext.Provider>
   );

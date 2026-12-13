@@ -5,6 +5,8 @@
 
 export const SERVER_WAKE_TIMEOUT_MS = 180000;
 export const SERVER_WAKE_INTERVAL_MS = 3000;
+// How long the health check may take before the app tells the user the server is waking.
+export const SERVER_SLOW_AFTER_MS = 2000;
 export const SERVER_WAKE_FAILED_MESSAGE =
   "The server didn't start in time. Please try again in a minute.";
 
@@ -20,6 +22,12 @@ export function isServerWakingError(err) {
 }
 
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const defaultTimers = {
+  setTimeout: (fn, ms) => setTimeout(fn, ms),
+  clearTimeout: (id) => clearTimeout(id),
+  setInterval: (fn, ms) => setInterval(fn, ms),
+  clearInterval: (id) => clearInterval(id),
+};
 
 /**
  * Polls `check()` until it returns true or `timeoutMs` passes. `onWaiting` gets
@@ -64,5 +72,35 @@ export async function withServerWake(request, { check, ...options } = {}) {
       throw timeoutError;
     }
     return request();
+  }
+}
+
+/**
+ * Waits for `check()` like waitForServer, and once it has taken `slowAfterMs`
+ * calls `onSlow({ elapsedMs })` right away and then every `tickMs` until it
+ * settles. Lets the page show "waking up" a couple of seconds in, even while a
+ * single health request is still hanging, instead of only after one fails.
+ * Resolves true when the server is ready, false when it gave up.
+ */
+export async function monitorServerWake(check, {
+  slowAfterMs = SERVER_SLOW_AFTER_MS,
+  tickMs = 1000,
+  now = () => Date.now(),
+  timers = defaultTimers,
+  onSlow,
+  ...waitOptions
+} = {}) {
+  const start = now();
+  let ticker = null;
+  const tick = () => { if (onSlow) onSlow({ elapsedMs: now() - start }); };
+  const delay = timers.setTimeout(() => {
+    tick();
+    ticker = timers.setInterval(tick, tickMs);
+  }, slowAfterMs);
+  try {
+    return await waitForServer(check, { now, ...waitOptions });
+  } finally {
+    timers.clearTimeout(delay);
+    if (ticker !== null) timers.clearInterval(ticker);
   }
 }
