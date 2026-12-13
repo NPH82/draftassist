@@ -463,6 +463,41 @@ function parseDynastyProcessCsv(text) {
   return { scrapeDate, players, picks };
 }
 
+/**
+ * Parse DynastyProcess db_playerids.csv into [{ name, position, sleeperId }] for skill players.
+ * Used only to tell apart app records that share a name but carry different Sleeper IDs.
+ */
+function parseDynastyProcessIds(text) {
+  const rows = parseDelimited(text);
+  if (rows.length < 2) throw new Error('DynastyProcess player ID file is empty');
+  const headers = rows[0].map(h => cleanCell(h).toLowerCase());
+  const iName = headers.indexOf('name');
+  const iPos = headers.indexOf('position');
+  const iSleeper = headers.indexOf('sleeper_id');
+  if (iName < 0 || iPos < 0 || iSleeper < 0) throw new Error('DynastyProcess player ID file is missing expected columns');
+  const out = [];
+  for (const row of rows.slice(1)) {
+    const name = cleanCell(row[iName]);
+    const position = cleanCell(row[iPos]).toUpperCase();
+    const sleeperId = cleanCell(row[iSleeper]);
+    if (!name || !sleeperId || sleeperId.toUpperCase() === 'NA') continue;
+    if (!['QB', 'RB', 'WR', 'TE'].includes(position)) continue;
+    out.push({ name, position, sleeperId });
+  }
+  return out;
+}
+
+/** Map of "normalized name|POS" -> Set of real Sleeper IDs, from parseDynastyProcessIds rows. */
+function buildKnownSleeperIds(idRows = []) {
+  const map = new Map();
+  for (const r of idRows) {
+    const key = `${normalizePlayerName(r.name)}|${r.position}`;
+    if (!map.has(key)) map.set(key, new Set());
+    map.get(key).add(String(r.sleeperId));
+  }
+  return map;
+}
+
 /** Group flat pick rows into [{ year, picks }] sorted by year. */
 function groupPicksByYear(picks = []) {
   const byYear = new Map();
@@ -484,9 +519,11 @@ function groupPicksByYear(picks = []) {
  * one record (an old seed or devy record that later got the same Sleeper ID). Those all point to one
  * player, so they count as one candidate.
  * A row matches only when name + position leave exactly one Sleeper ID (NFL over devy, then team
- * breaks ties). Nothing is guessed: everything else is returned as unmatched or ambiguous.
+ * breaks ties, then `knownIds`: the real Sleeper IDs from DynastyProcess's player ID list, which
+ * rules out records carrying a wrong ID). Nothing is guessed: everything else is returned as
+ * unmatched or ambiguous.
  */
-function matchRowsToPlayers(rows = [], players = []) {
+function matchRowsToPlayers(rows = [], players = [], { knownIds = null } = {}) {
   // name -> sleeperId -> { sleeperId, positions, teams, anyNfl }
   const index = new Map();
   for (const p of players) {
@@ -516,6 +553,11 @@ function matchRowsToPlayers(rows = [], players = []) {
     if (candidates.length > 1 && row.team) {
       const sameTeam = candidates.filter(g => g.teams.has(row.team));
       if (sameTeam.length > 0) candidates = sameTeam;
+    }
+    if (candidates.length > 1 && knownIds) {
+      const real = knownIds.get(`${normalizePlayerName(row.name)}|${row.position}`);
+      const known = real ? candidates.filter(g => real.has(g.sleeperId)) : [];
+      if (known.length > 0) candidates = known;
     }
     if (candidates.length === 1) {
       matched.push({ ...row, sleeperId: candidates[0].sleeperId });
@@ -723,6 +765,8 @@ module.exports = {
   parseDynastyProcessCsv,
   groupPicksByYear,
   matchRowsToPlayers,
+  parseDynastyProcessIds,
+  buildKnownSleeperIds,
   leagueValueSettings,
   fpEntryValue,
   dpEntryValue,

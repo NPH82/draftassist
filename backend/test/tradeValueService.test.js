@@ -54,7 +54,7 @@ function chain(result) {
   return q;
 }
 
-function makeDeps({ pages = PAGES, now = new Date(Date.UTC(2026, 11, 12, 8)) } = {}) {
+function makeDeps({ pages = PAGES, now = new Date(Date.UTC(2026, 11, 12, 8)), players = APP_PLAYERS } = {}) {
   const store = new Map();
   const calls = [];
   const sleeps = [];
@@ -80,7 +80,7 @@ function makeDeps({ pages = PAGES, now = new Date(Date.UTC(2026, 11, 12, 8)) } =
         },
       },
       Player: {
-        find: () => chain(APP_PLAYERS),
+        find: () => chain(players),
         findOne: () => chain({ ktcValue: 9800 }),
       },
     },
@@ -146,6 +146,24 @@ test('a snapshot matched under older rules is matched again even within 20 hours
   assert.equal(result.dynastyprocess.updated, true);
   assert.deepEqual(result.fantasypros.ambiguousSample, []);
   assert.equal(again.store.get('fantasypros').matchVersion, service.MATCH_VERSION);
+});
+
+test('the DynastyProcess player ID list picks the record with the real Sleeper ID', async () => {
+  // a seed record with a wrong Sleeper ID, same name, position and team as the real one
+  const players = [...APP_PLAYERS, { sleeperId: '99999', name: 'Brock Bowers', position: 'TE', team: 'LV' }];
+  const idsCsv = 'name,merge_name,position,team,sleeper_id\nBrock Bowers,brock bowers,TE,LV,11604\nJosh Allen,josh allen,LB,JAX,NA';
+
+  const without = makeDeps({ players });
+  const before = await service.refreshTradeValues({ deps: without.deps });
+  assert.equal(before.fantasypros.ambiguous, 1);
+  assert.deepEqual(before.fantasypros.ambiguousSample, ['Brock Bowers (TE)']);
+
+  const withIds = makeDeps({ players, pages: { ...PAGES, [service.DP_IDS_URL]: idsCsv } });
+  const after = await service.refreshTradeValues({ deps: withIds.deps });
+  assert.equal(after.fantasypros.ambiguous, 0);
+  assert.equal(withIds.store.get('fantasypros').players.find(p => p.name === 'Brock Bowers').sleeperId, '11604');
+  // fetched once and shared by both sources
+  assert.equal(withIds.calls.filter(u => u === service.DP_IDS_URL).length, 1);
 });
 
 test('a failed fetch keeps the last good chart and records the error', async () => {
