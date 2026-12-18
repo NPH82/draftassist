@@ -1,7 +1,7 @@
 # DraftAssist -- Setup & Deployment Guide
 
 ## Prerequisites
-- Node.js 18+
+- Node.js 20.19+ (backend loads the ESM-only `css-what` 8 via `require`)
 - MongoDB Atlas account (free tier)
 - Render account (free tier, for backend)
 - Vercel account (free tier, for frontend)
